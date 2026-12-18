@@ -14,6 +14,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import woodSpiritPortraitUrl from '../assets/images/wood_spirit_portrait_1797570270941.jpg';
 import { getSkinById } from '../data/characterSkins';
 import { getRarityColor, getRarityLabel } from '../data/items';
 import { CLASS_METADATA, getClassSkills } from '../data/skills';
@@ -308,7 +309,7 @@ export const InventoryPanel: React.FC<InventoryPanelProps> = ({
         accent: sk.color,
         portraitUrl:
           sk.type === 'summon'
-            ? '/src/assets/images/wood_spirit_portrait_1797570270941.jpg'
+            ? woodSpiritPortraitUrl
             : undefined,
         active: hero.rightSkillId === sk.id,
         kind: 'skill',
@@ -322,7 +323,7 @@ export const InventoryPanel: React.FC<InventoryPanelProps> = ({
         label: 'Mộc Linh Triệu Hồi',
         countText: `${minionsSummary.skeletons}`,
         accent: '#4ade80',
-        portraitUrl: '/src/assets/images/wood_spirit_portrait_1797570270941.jpg',
+        portraitUrl: woodSpiritPortraitUrl,
         kind: 'minion',
         onClick: () => setShowCombatSummary((v) => !v),
       });

@@ -1,3 +1,4 @@
+import woodSpiritSpriteUrl from '../assets/images/wood_spirit_sprite_1797570270285.jpg';
 import {
   D2_MINION_ATK_SECONDS,
   D2_PET_CYCLE_SPEC,
@@ -7,7 +8,7 @@ import { MinionEntity, MonsterEntity, Projectile } from '../types/game';
 import { ELEMENT_SPRITE_COLORS, roundRect, shadeHex } from './canvasUtils';
 import { getProcessedSprite } from './spriteSheetCache';
 
-const WOOD_SPIRIT_SPRITE_URL = '/src/assets/images/wood_spirit_sprite_1797570270285.jpg';
+const WOOD_SPIRIT_SPRITE_URL = woodSpiritSpriteUrl;
 
 export function drawMonster25D(
   ctx: CanvasRenderingContext2D,
