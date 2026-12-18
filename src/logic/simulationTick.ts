@@ -1,0 +1,569 @@
+import { ELEMENT_MAP } from '../data/elements';
+import { nextUid } from '../data/items';
+import { getSkillById } from '../data/skills';
+import { findPathAStar, isTileWalkable, updateVisibility } from '../engine/dungeon';
+import { screenToWorld, vectorToDir8 } from '../engine/isoMath';
+import { computeDerivedStats } from '../engine/stats';
+import { ActivePanel, DerivedStats, HeroState, MinionEntity, MonsterEntity } from '../types/game';
+import {
+  addFloatingText,
+  castSkillAt,
+  damageMonster,
+  enterDungeonFloor,
+  interactProp,
+  pickupLoot,
+  spawnParticles,
+} from './combatLogic';
+import { resolveHeroActionState, resolvePetActionState } from './characterStateMachine';
+import {
+  D2_FHR_SECONDS,
+  D2_MINION_ATK_SECONDS,
+  D2_MINION_COOLDOWN_SECONDS,
+} from './d2Clock';
+import { LogicCallbacks, SimWorld } from './types';
+
+export interface SimulationStepInput {
+  world: SimWorld;
+  hero: HeroState;
+  dt: number;
+  viewportW: number;
+  viewportH: number;
+  activePanel: ActivePanel;
+  autoAttackEnabled: boolean;
+  joystickVec: { x: number; y: number };
+  callbacks: LogicCallbacks;
+}
+
+export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
+  const {
+    world,
+    hero,
+    dt,
+    viewportW,
+    viewportH,
+    activePanel,
+    autoAttackEnabled,
+    joystickVec,
+    callbacks,
+  } = input;
+
+  const derived = computeDerivedStats(hero);
+
+  // Timers & passive regen
+  hero.animTime += dt;
+  if (hero.attackAnimTimer > 0) hero.attackAnimTimer = Math.max(0, hero.attackAnimTimer - dt);
+  if (hero.buffAnimTimer > 0) hero.buffAnimTimer = Math.max(0, hero.buffAnimTimer - dt);
+  if (hero.hurtFlash > 0) hero.hurtFlash = Math.max(0, hero.hurtFlash - dt);
+  if (world.clickMarker) {
+    world.clickMarker.timer -= dt;
+    if (world.clickMarker.timer <= 0) world.clickMarker = null;
+  }
+  for (const k of Object.keys(hero.skillCooldowns)) {
+    if (hero.skillCooldowns[k] > 0) {
+      hero.skillCooldowns[k] = Math.max(0, hero.skillCooldowns[k] - dt);
+    }
+  }
+  hero.mana = Math.min(derived.maxMana, hero.mana + (2.4 + derived.totalEne * 0.08) * dt);
+  if (world.floor.theme === 'town') {
+    hero.hp = Math.min(derived.maxHp, hero.hp + 8 * dt);
+  }
+
+  // Hold Left Mouse to steer smoothly toward cursor
+  if (world.mouseLeftDown && !world.shiftDown && !world.targetMonsterId && activePanel === 'none') {
+    const { wx, wy } = screenToWorld(
+      world.mouseScreenX,
+      world.mouseScreenY,
+      hero.x,
+      hero.y,
+      viewportW,
+      viewportH
+    );
+    if (Math.hypot(wx - hero.x, wy - hero.y) > 0.35 && isTileWalkable(world.floor, wx, wy)) {
+      hero.path = [{ x: wx, y: wy }];
+    }
+  }
+
+  // Paladin Holy Fire Aura pulse
+  if (hero.activeAuraId === 'pal_holy_fire' && world.floor.theme !== 'town') {
+    world.auraTick += dt;
+    if (world.auraTick >= 1.0) {
+      world.auraTick = 0;
+      const rank = (hero.skillRanks['pal_holy_fire'] ?? 0) + derived.allSkills;
+      for (const m of world.monsters) {
+        if (!m.dead && Math.hypot(m.x - hero.x, m.y - hero.y) <= 4.0) {
+          damageMonster(world, hero, m, 7 + rank * 5, 'fire', false, callbacks);
+        }
+      }
+    }
+  }
+
+  // Target Monster Chase & Auto-Attack on Range Entry
+  if (world.targetMonsterId) {
+    const tm = world.monsters.find((m) => m.id === world.targetMonsterId);
+    if (!tm || tm.dead) {
+      world.targetMonsterId = null;
+    } else {
+      const skill = getSkillById(hero.leftSkillId);
+      const desiredRange = skill?.type === 'melee' ? 1.75 : 6.2;
+      const d = Math.hypot(tm.x - hero.x, tm.y - hero.y);
+      if (d <= desiredRange) {
+        hero.path = [];
+        castSkillAt(world, hero, hero.leftSkillId, tm.x, tm.y, tm, callbacks);
+      } else {
+        hero.path = findPathAStar(world.floor, hero.x, hero.y, tm.x, tm.y);
+      }
+    }
+  } else if (
+    autoAttackEnabled &&
+    world.floor.theme !== 'town' &&
+    activePanel === 'none' &&
+    !world.mouseLeftDown &&
+    !world.pendingLootId &&
+    !world.pendingPropId &&
+    !world.pendingStairs
+  ) {
+    const autoSkill = getSkillById(hero.leftSkillId);
+    const hasRank = autoSkill && (hero.skillRanks[autoSkill.id] ?? 0) > 0;
+    const ready =
+      hasRank &&
+      (hero.skillCooldowns[autoSkill.id] ?? 0) <= 0 &&
+      hero.mana >= autoSkill.manaCost;
+    if (ready && autoSkill) {
+      const autoRange = autoSkill.type === 'melee' ? 2.15 : 6.4;
+      let nearest: MonsterEntity | null = null;
+      let bestDist = autoRange;
+      for (const m of world.monsters) {
+        if (m.dead) continue;
+        const d = Math.hypot(m.x - hero.x, m.y - hero.y);
+        if (d <= bestDist) {
+          const steps = Math.max(1, Math.ceil(d * 3));
+          let los = true;
+          for (let s = 1; s < steps; s++) {
+            const t = s / steps;
+            if (!isTileWalkable(world.floor, hero.x + (m.x - hero.x) * t, hero.y + (m.y - hero.y) * t)) {
+              los = false;
+              break;
+            }
+          }
+          if (los) {
+            bestDist = d;
+            nearest = m;
+          }
+        }
+      }
+      if (nearest) {
+        castSkillAt(world, hero, autoSkill.id, nearest.x, nearest.y, nearest, callbacks);
+      }
+    }
+  }
+
+  // Hero Movement: Virtual Joystick OR A* Pathfinding
+  const jx = joystickVec.x;
+  const jy = joystickVec.y;
+  if (Math.hypot(jx, jy) > 0.05 && activePanel === 'none') {
+    world.targetMonsterId = null;
+    world.pendingLootId = null;
+    world.pendingPropId = null;
+    world.pendingStairs = null;
+    hero.path = [];
+
+    const canRun = hero.isRunning && hero.stamina > 2;
+    if (canRun && world.floor.theme !== 'town') {
+      hero.stamina = Math.max(0, hero.stamina - 8.5 * dt);
+    } else {
+      hero.stamina = Math.min(derived.maxStamina, hero.stamina + 14 * dt);
+    }
+    const baseSpeed = canRun ? 5.6 : 3.3;
+    const step = baseSpeed * derived.moveSpeedMult * dt;
+    hero.dir = vectorToDir8(jx, jy);
+
+    const nx = hero.x + jx * step;
+    const ny = hero.y + jy * step;
+    if (isTileWalkable(world.floor, nx, ny)) {
+      hero.x = nx;
+      hero.y = ny;
+    } else if (isTileWalkable(world.floor, nx, hero.y)) {
+      hero.x = nx;
+    } else if (isTileWalkable(world.floor, hero.x, ny)) {
+      hero.y = ny;
+    }
+    hero.vx = jx;
+    hero.vy = jy;
+    updateVisibility(world.floor, hero.x, hero.y, derived.lightRadius);
+  } else if (hero.path.length > 0) {
+    const nextPt = hero.path[0];
+    const dx = nextPt.x - hero.x;
+    const dy = nextPt.y - hero.y;
+    const dist = Math.hypot(dx, dy);
+
+    const canRun = hero.isRunning && hero.stamina > 2;
+    if (canRun && world.floor.theme !== 'town') {
+      hero.stamina = Math.max(0, hero.stamina - 8.5 * dt);
+    } else {
+      hero.stamina = Math.min(derived.maxStamina, hero.stamina + 14 * dt);
+    }
+
+    const baseSpeed = canRun ? 5.6 : 3.3;
+    const moveSpeed = baseSpeed * derived.moveSpeedMult;
+    const step = moveSpeed * dt;
+
+    hero.dir = vectorToDir8(dx, dy);
+
+    if (dist <= step) {
+      if (isTileWalkable(world.floor, nextPt.x, nextPt.y)) {
+        hero.x = nextPt.x;
+        hero.y = nextPt.y;
+      }
+      hero.path.shift();
+    } else {
+      const nx = hero.x + (dx / dist) * step;
+      const ny = hero.y + (dy / dist) * step;
+      if (isTileWalkable(world.floor, nx, ny)) {
+        hero.x = nx;
+        hero.y = ny;
+      } else {
+        hero.path = [];
+      }
+    }
+    hero.vx = dx;
+    hero.vy = dy;
+    updateVisibility(world.floor, hero.x, hero.y, derived.lightRadius);
+  } else {
+    hero.vx = 0;
+    hero.vy = 0;
+    hero.stamina = Math.min(derived.maxStamina, hero.stamina + 20 * dt);
+  }
+
+  // Auto-Pickup Dropped Loot after 3 seconds (3000ms)
+  const nowMs = Date.now();
+  for (let i = world.loot.length - 1; i >= 0; i--) {
+    const g = world.loot[i];
+    if (g.noAutoPickup) continue;
+    if (nowMs - g.dropTime < 3000) continue;
+
+    const isBagFull =
+      !g.gold &&
+      !(
+        g.item?.category === 'potion' &&
+        g.item.potionType &&
+        hero.belt.some(
+          (b) => !b || b.count === 0 || (b.potionType === g.item!.potionType && b.count < 8)
+        )
+      ) &&
+      hero.inventory.length >= 32;
+    if (isBagFull) continue;
+
+    const dx = hero.x - g.x;
+    const dy = hero.y - g.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist <= 0.85) {
+      pickupLoot(world, hero, g, callbacks);
+    } else if (dist <= 18) {
+      const pull = Math.min(dist, 14 * dt);
+      g.x += (dx / dist) * pull;
+      g.y += (dy / dist) * pull;
+    }
+  }
+
+  // Pending Interactions on arrival
+  if (world.pendingLootId) {
+    const targetLoot = world.loot.find((l) => l.id === world.pendingLootId);
+    if (!targetLoot) {
+      world.pendingLootId = null;
+    } else if (Math.hypot(targetLoot.x - hero.x, targetLoot.y - hero.y) <= 1.55) {
+      world.pendingLootId = null;
+      hero.path = [];
+      pickupLoot(world, hero, targetLoot, callbacks);
+    }
+  }
+  if (world.pendingPropId) {
+    const targetProp = world.floor.props.find((p) => p.id === world.pendingPropId);
+    if (!targetProp || targetProp.destroyed) {
+      world.pendingPropId = null;
+    } else if (Math.hypot(targetProp.x - hero.x, targetProp.y - hero.y) <= 1.85) {
+      world.pendingPropId = null;
+      hero.path = [];
+      interactProp(world, hero, targetProp, callbacks);
+    }
+  }
+  if (world.pendingStairs === 'down') {
+    if (Math.hypot(world.floor.stairsDownX - hero.x, world.floor.stairsDownY - hero.y) <= 1.65) {
+      world.pendingStairs = null;
+      enterDungeonFloor(world, hero, world.floor.floorNumber + 1, true, callbacks);
+    }
+  } else if (world.pendingStairs === 'up') {
+    if (Math.hypot(world.floor.spawnX - hero.x, world.floor.spawnY - hero.y) <= 1.65) {
+      world.pendingStairs = null;
+      enterDungeonFloor(world, hero, Math.max(0, world.floor.floorNumber - 1), false, callbacks);
+    }
+  }
+
+  // Minion AI
+  for (let i = world.minions.length - 1; i >= 0; i--) {
+    const min = world.minions[i];
+    min.lifeTimer -= dt;
+    min.animTime += dt;
+    if (min.attackTimer > 0) min.attackTimer -= dt;
+    if (min.attackAnim > 0) min.attackAnim = Math.max(0, min.attackAnim - dt);
+    if (min.hurtFlash > 0) min.hurtFlash = Math.max(0, min.hurtFlash - dt);
+    if (min.lifeTimer <= 0 || min.hp <= 0) {
+      world.minions.splice(i, 1);
+      continue;
+    }
+
+    let nearest: MonsterEntity | null = null;
+    let bestD = 8.5;
+    for (const m of world.monsters) {
+      if (m.dead) continue;
+      const d = Math.hypot(m.x - min.x, m.y - min.y);
+      if (d < bestD) {
+        bestD = d;
+        nearest = m;
+      }
+    }
+
+    if (nearest) {
+      const dx = nearest.x - min.x;
+      const dy = nearest.y - min.y;
+      min.dir = vectorToDir8(dx, dy);
+      if (bestD <= 1.4) {
+        if (min.attackTimer <= 0) {
+          min.attackTimer = D2_MINION_COOLDOWN_SECONDS;
+          min.attackAnim = D2_MINION_ATK_SECONDS;
+          damageMonster(world, hero, nearest, min.dmg, 'physical', false, callbacks);
+        }
+      } else {
+        const nx = min.x + (dx / bestD) * 4.0 * dt;
+        const ny = min.y + (dy / bestD) * 4.0 * dt;
+        if (isTileWalkable(world.floor, nx, ny)) {
+          min.x = nx;
+          min.y = ny;
+        }
+      }
+      min.state = resolvePetActionState(min, true, bestD <= 1.4);
+    } else {
+      const hd = Math.hypot(hero.x - min.x, hero.y - min.y);
+      if (hd > 2.4) {
+        min.dir = vectorToDir8(hero.x - min.x, hero.y - min.y);
+        const nx = min.x + ((hero.x - min.x) / hd) * 4.4 * dt;
+        const ny = min.y + ((hero.y - min.y) / hd) * 4.4 * dt;
+        if (isTileWalkable(world.floor, nx, ny)) {
+          min.x = nx;
+          min.y = ny;
+        }
+      }
+      min.state = resolvePetActionState(min, false, false);
+    }
+  }
+
+  // Monster AI
+  for (const m of world.monsters) {
+    if (m.dead) continue;
+    m.animTime += dt;
+    if (m.hurtFlash > 0) m.hurtFlash = Math.max(0, m.hurtFlash - dt);
+    if (m.attackAnim > 0) m.attackAnim = Math.max(0, m.attackAnim - dt);
+    if (m.chilledTimer > 0) m.chilledTimer = Math.max(0, m.chilledTimer - dt);
+    if (m.cursedTimer > 0) m.cursedTimer = Math.max(0, m.cursedTimer - dt);
+    if (m.poisonTimer > 0) {
+      m.poisonTimer = Math.max(0, m.poisonTimer - dt);
+      m.hp -= 5 * dt;
+      if (m.hp <= 0) {
+        damageMonster(world, hero, m, 5, 'wood', false, callbacks);
+        continue;
+      }
+    }
+    if (m.attackTimer > 0) m.attackTimer -= dt;
+
+    const distHero = Math.hypot(hero.x - m.x, hero.y - m.y);
+    if (distHero < 8.5) m.alerted = true;
+    if (!m.alerted) continue;
+
+    let targetX = hero.x;
+    let targetY = hero.y;
+    let targetMinion: MinionEntity | null = null;
+    let targetDist = distHero;
+
+    for (const min of world.minions) {
+      const md = Math.hypot(min.x - m.x, min.y - m.y);
+      if (md < targetDist * 0.85) {
+        targetDist = md;
+        targetX = min.x;
+        targetY = min.y;
+        targetMinion = min;
+      }
+    }
+
+    const dx = targetX - m.x;
+    const dy = targetY - m.y;
+    m.dir = vectorToDir8(dx, dy);
+
+    const slowMult = m.chilledTimer > 0 ? 0.55 : 1;
+
+    if (targetDist <= m.attackRange) {
+      if (m.attackTimer <= 0) {
+        m.attackTimer = m.attackCooldown / slowMult;
+        m.attackAnim = D2_MINION_ATK_SECONDS;
+        const rawDmg = m.minDmg + Math.random() * (m.maxDmg - m.minDmg);
+
+        if (m.attackRange > 2.8) {
+          const ang = Math.atan2(dy, dx);
+          world.projectiles.push({
+            id: nextUid('ep'),
+            fromPlayer: false,
+            x: m.x,
+            y: m.y,
+            vx: Math.cos(ang) * 8.2,
+            vy: Math.sin(ang) * 8.2,
+            radius: 0.4,
+            minDmg: m.minDmg,
+            maxDmg: m.maxDmg,
+            element: m.element,
+            life: 1.6,
+            maxLife: 1.6,
+            pierce: false,
+            hitIds: [],
+            visual: m.archetype === 'archer' ? 'arrow' : 'demonbolt',
+            angle: ang,
+          });
+        } else if (targetMinion) {
+          targetMinion.hp -= rawDmg;
+          targetMinion.hurtFlash = D2_FHR_SECONDS;
+        } else {
+          const blocked = Math.random() * 100 < derived.blockChance;
+          if (blocked) {
+            addFloatingText(world, hero.x, hero.y, 'Đỡ đòn!', '#cbd5e1');
+          } else {
+            const defMit = 100 / (100 + derived.defense * 0.8);
+            const dmg = Math.max(1, Math.round(rawDmg * defMit));
+            hero.hp -= dmg;
+            hero.hurtFlash = D2_FHR_SECONDS;
+            addFloatingText(world, hero.x, hero.y, `-${dmg}`, '#ef4444');
+            if (hero.hp <= 0) {
+              hero.hp = 0;
+              callbacks.onHeroDeath?.();
+            }
+          }
+        }
+      }
+    } else if (targetDist < 12) {
+      const spd = m.speed * slowMult * dt;
+      const nx = m.x + (dx / targetDist) * spd;
+      const ny = m.y + (dy / targetDist) * spd;
+      if (isTileWalkable(world.floor, nx, ny)) {
+        m.x = nx;
+        m.y = ny;
+      } else if (isTileWalkable(world.floor, nx, m.y)) {
+        m.x = nx;
+      } else if (isTileWalkable(world.floor, m.x, ny)) {
+        m.y = ny;
+      }
+    }
+  }
+
+  // Update Projectiles
+  for (let i = world.projectiles.length - 1; i >= 0; i--) {
+    const p = world.projectiles[i];
+    p.life -= dt;
+    if (p.life <= 0) {
+      world.projectiles.splice(i, 1);
+      continue;
+    }
+
+    if (p.visual === 'hammer' && p.orbitCenter) {
+      p.orbitRadius = (p.orbitRadius ?? 0.5) + dt * 1.45;
+      p.orbitAngle = (p.orbitAngle ?? 0) + dt * 6.4;
+      p.x = hero.x + Math.cos(p.orbitAngle) * p.orbitRadius;
+      p.y = hero.y + Math.sin(p.orbitAngle) * p.orbitRadius;
+    } else {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (!isTileWalkable(world.floor, p.x, p.y)) {
+        spawnParticles(world, p.x, p.y, '#fb923c', 6);
+        world.projectiles.splice(i, 1);
+        continue;
+      }
+    }
+
+    if (p.fromPlayer) {
+      let consumed = false;
+      for (const m of world.monsters) {
+        if (m.dead || p.hitIds.includes(m.id)) continue;
+        if (Math.hypot(m.x - p.x, m.y - p.y) <= p.radius + 0.45) {
+          p.hitIds.push(m.id);
+          const isCrit = Math.random() * 100 < derived.critChance;
+          const dmg = (p.minDmg + Math.random() * (p.maxDmg - p.minDmg)) * (isCrit ? 1.65 : 1);
+          damageMonster(world, hero, m, dmg, p.element, isCrit, callbacks);
+          spawnParticles(world, p.x, p.y, ELEMENT_MAP[p.element]?.color ?? '#fb923c', 8);
+
+          if (p.visual === 'fireball') {
+            for (const splashM of world.monsters) {
+              if (
+                !splashM.dead &&
+                splashM.id !== m.id &&
+                Math.hypot(splashM.x - p.x, splashM.y - p.y) <= 2.3
+              ) {
+                damageMonster(world, hero, splashM, dmg * 0.75, 'fire', false, callbacks);
+              }
+            }
+          }
+
+          if (!p.pierce) {
+            consumed = true;
+            break;
+          }
+        }
+      }
+      if (consumed) {
+        world.projectiles.splice(i, 1);
+      }
+    } else {
+      if (Math.hypot(hero.x - p.x, hero.y - p.y) <= p.radius + 0.35) {
+        const raw = p.minDmg + Math.random() * (p.maxDmg - p.minDmg);
+        const resPct =
+          p.element === 'metal'
+            ? derived.metalRes
+            : p.element === 'wood'
+              ? derived.woodRes
+              : p.element === 'water'
+                ? derived.waterRes
+                : p.element === 'fire'
+                  ? derived.fireRes
+                  : p.element === 'earth'
+                    ? derived.earthRes
+                    : 0;
+        const dmg = Math.max(1, Math.round(raw * (1 - resPct / 100)));
+        hero.hp -= dmg;
+        hero.hurtFlash = D2_FHR_SECONDS;
+        addFloatingText(world, hero.x, hero.y, `-${dmg}`, '#ef4444');
+        world.projectiles.splice(i, 1);
+        if (hero.hp <= 0) {
+          hero.hp = 0;
+          callbacks.onHeroDeath?.();
+        }
+      }
+    }
+  }
+
+  // Particles & Floating combat numbers physics
+  for (let i = world.particles.length - 1; i >= 0; i--) {
+    const pt = world.particles[i];
+    pt.life -= dt;
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    pt.z += pt.vz * dt;
+    pt.vz -= 48 * dt;
+    if (pt.z < 0) pt.z = 0;
+    if (pt.life <= 0) world.particles.splice(i, 1);
+  }
+  for (let i = world.floatingTexts.length - 1; i >= 0; i--) {
+    const ft = world.floatingTexts[i];
+    ft.life -= dt;
+    ft.z += 22 * dt;
+    if (ft.life <= 0) world.floatingTexts.splice(i, 1);
+  }
+
+  // Lock final resolved action state for Sprite & Animation layer
+  hero.actionState = resolveHeroActionState(hero);
+
+  return derived;
+}

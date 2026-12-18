@@ -1,0 +1,6 @@
+{
+  "name": "Huyết Ấn Sanctuary — Diablo 2 Web ARPG",
+  "description": "Game hành động nhập vai 2.5D isometric phong cách Diablo 2 trên nền web với góc nhìn nghiêng, di chuyển click-to-move, hệ thống trang bị đa tầng và bản đồ hầm ngục ngẫu nhiên.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
