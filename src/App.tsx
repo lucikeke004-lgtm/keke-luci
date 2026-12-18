@@ -67,6 +67,11 @@ export default function App() {
   });
   const [autoAttackEnabled, setAutoAttackEnabled] = useState<boolean>(true);
   const [isMinimized, setIsMinimized] = useState<boolean>(false);
+  const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>(() =>
+    typeof window === 'undefined'
+      ? { w: 1024, h: 768 }
+      : { w: window.innerWidth, h: window.innerHeight }
+  );
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
   const [vendorStock, setVendorStock] = useState<GameItem[]>(() => buildVendorStock(1));
 
@@ -94,11 +99,23 @@ export default function App() {
   autoAttackRef.current = autoAttackEnabled;
   showAutomapRef.current = showAutomap;
 
+  useEffect(() => {
+    const syncViewport = () => {
+      setViewportSize({ w: window.innerWidth, h: window.innerHeight });
+    };
+    window.addEventListener('resize', syncViewport);
+    window.addEventListener('orientationchange', syncViewport);
+    return () => {
+      window.removeEventListener('resize', syncViewport);
+      window.removeEventListener('orientationchange', syncViewport);
+    };
+  }, []);
+
   const savedSummary = useMemo(() => loadSavedSummary(), [screen]);
 
   const showNotice = useCallback((msg: string) => {
     setStatusBanner(msg);
-    bannerTimerRef.current = 3.2;
+    bannerTimerRef.current = 2.4;
   }, []);
 
   const syncUIToHero = useCallback(() => {
@@ -144,24 +161,70 @@ export default function App() {
     [logicCallbacks]
   );
 
-  const tryEnterBrowserFullscreen = useCallback(() => {
+  const isCoarsePointer =
+    typeof window !== 'undefined' &&
+    (Boolean(window.matchMedia?.('(pointer: coarse)').matches) || (navigator.maxTouchPoints ?? 0) > 0);
+  const isPhoneViewport = isCoarsePointer && Math.min(viewportSize.w, viewportSize.h) < 640;
+  const isCssRotatedLandscape =
+    screen !== 'title' && isPhoneViewport && !isMinimized && viewportSize.h > viewportSize.w;
+
+  const lockLandscapeOrientation = useCallback(() => {
     try {
-      const el = document.documentElement;
-      if (!document.fullscreenElement && el.requestFullscreen) {
-        const res = el.requestFullscreen();
-        if (res && typeof res.catch === 'function') {
-          res.catch(() => {});
+      const orientation = window.screen?.orientation as
+        | (ScreenOrientation & { lock?: (mode: string) => Promise<void> })
+        | undefined;
+      if (orientation?.lock) {
+        const lockRes = orientation.lock('landscape');
+        if (lockRes && typeof lockRes.catch === 'function') {
+          lockRes.catch(() => {});
         }
       }
     } catch {
-      // Fallback to CSS full-viewport shell when native fullscreen is blocked
+      // Fallback CSS landscape stage handles browsers where orientation.lock is unsupported
     }
   }, []);
+
+  const unlockScreenOrientation = useCallback(() => {
+    try {
+      const orientation = window.screen?.orientation as
+        | (ScreenOrientation & { unlock?: () => void })
+        | undefined;
+      orientation?.unlock?.();
+    } catch {
+      // Ignore unlock errors
+    }
+  }, []);
+
+  const tryEnterBrowserFullscreen = useCallback(
+    (preferLandscape = false) => {
+      try {
+        const el = document.documentElement;
+        if (!document.fullscreenElement && el.requestFullscreen) {
+          const res = el.requestFullscreen();
+          if (res && typeof res.then === 'function') {
+            res
+              .then(() => {
+                if (preferLandscape) lockLandscapeOrientation();
+              })
+              .catch(() => {
+                if (preferLandscape) lockLandscapeOrientation();
+              });
+            return;
+          }
+        }
+      } catch {
+        // Fallback to CSS full-viewport shell when native fullscreen is blocked
+      }
+      if (preferLandscape) lockLandscapeOrientation();
+    },
+    [lockLandscapeOrientation]
+  );
 
   const handleToggleMinimize = useCallback(() => {
     setIsMinimized((prev) => {
       const next = !prev;
       if (next) {
+        unlockScreenOrientation();
         try {
           if (document.fullscreenElement && document.exitFullscreen) {
             const res = document.exitFullscreen();
@@ -171,16 +234,24 @@ export default function App() {
           // Ignore exitFullscreen errors
         }
       } else {
-        tryEnterBrowserFullscreen();
+        tryEnterBrowserFullscreen(isPhoneViewport && screen !== 'title');
       }
       return next;
     });
-  }, [tryEnterBrowserFullscreen]);
+  }, [isPhoneViewport, screen, tryEnterBrowserFullscreen, unlockScreenOrientation]);
+
+  useEffect(() => {
+    if (screen === 'title') {
+      unlockScreenOrientation();
+    } else if (isPhoneViewport && !isMinimized) {
+      lockLandscapeOrientation();
+    }
+  }, [isMinimized, isPhoneViewport, lockLandscapeOrientation, screen, unlockScreenOrientation]);
 
   const bootGameWithHero = useCallback(
     (hero: HeroState) => {
       if (!isMinimized) {
-        tryEnterBrowserFullscreen();
+        tryEnterBrowserFullscreen(isPhoneViewport);
       }
       heroRef.current = hero;
       const world = createTownSimWorld(hero);
@@ -192,7 +263,7 @@ export default function App() {
       syncUIToHero();
       showNotice('Chào mừng tới Trại Rogue! Đi tới Cổng Hầm Ngục phía Đông Bắc để chiến đấu.');
     },
-    [isMinimized, showNotice, syncUIToHero, tryEnterBrowserFullscreen]
+    [isMinimized, isPhoneViewport, showNotice, syncUIToHero, tryEnterBrowserFullscreen]
   );
 
   const handleStartNew = useCallback(
@@ -316,15 +387,30 @@ export default function App() {
     };
   }, [handleCastTownPortal, handleUseBeltSlot, screen, showNotice, syncUIToHero]);
 
-  // Canvas Pointer Handlers (container-relative so both Fullscreen and Minimized match 1:1)
+  // Canvas Pointer Handlers (container-relative & supports rotated mobile landscape stage)
+  const getCanvasLocalPoint = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = e.currentTarget;
+    const rect = canvas.getBoundingClientRect();
+    if (isCssRotatedLandscape) {
+      return {
+        localX: e.clientY - rect.top,
+        localY: rect.right - e.clientX,
+        viewW: Math.max(1, canvas.clientWidth || rect.height),
+        viewH: Math.max(1, canvas.clientHeight || rect.width),
+      };
+    }
+    return {
+      localX: e.clientX - rect.left,
+      localY: e.clientY - rect.top,
+      viewW: Math.max(1, rect.width || window.innerWidth),
+      viewH: Math.max(1, rect.height || window.innerHeight),
+    };
+  };
+
   const handleCanvasPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const world = worldRef.current;
     if (!world) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const localX = e.clientX - rect.left;
-    const localY = e.clientY - rect.top;
-    const viewW = Math.max(1, rect.width || window.innerWidth);
-    const viewH = Math.max(1, rect.height || window.innerHeight);
+    const { localX, localY, viewW, viewH } = getCanvasLocalPoint(e);
 
     world.mouseScreenX = localX;
     world.mouseScreenY = localY;
@@ -367,13 +453,13 @@ export default function App() {
     if (!world) return;
     const hero = heroRef.current;
 
+    if (isPhoneViewport && !isMinimized) {
+      lockLandscapeOrientation();
+    }
+
     handleCanvasPointerMove(e);
 
-    const rect = e.currentTarget.getBoundingClientRect();
-    const localX = e.clientX - rect.left;
-    const localY = e.clientY - rect.top;
-    const viewW = Math.max(1, rect.width || window.innerWidth);
-    const viewH = Math.max(1, rect.height || window.innerHeight);
+    const { localX, localY, viewW, viewH } = getCanvasLocalPoint(e);
 
     const { wx, wy } = screenToWorld(
       localX,
@@ -534,13 +620,26 @@ export default function App() {
 
   const derivedUI = useMemo(() => computeDerivedStats(heroUI), [heroUI]);
 
+  const stageW = isCssRotatedLandscape ? viewportSize.h : viewportSize.w;
+  const stageH = isCssRotatedLandscape ? viewportSize.w : viewportSize.h;
+  const effectiveW = isMinimized ? Math.min(stageW * 0.94, 920) : stageW;
+  const effectiveH = isMinimized ? Math.min(stageH * 0.74, 680) : stageH;
+  const isCompactHud = effectiveW < 960 || effectiveH < 560 || touchControlsEnabled || isMinimized;
+  const isLandscapeMobile = isCompactHud && effectiveW >= 540 && effectiveH < 560;
+
   const shellOuterClass = isMinimized
     ? 'fixed inset-0 flex items-center justify-center bg-[#040306] p-2 sm:p-5 overflow-hidden'
     : 'fixed inset-0 overflow-hidden bg-[#070609]';
 
   const shellFrameClass = isMinimized
     ? 'relative w-[94vw] max-w-[920px] h-[74dvh] max-h-[680px] rounded-lg border-2 border-[#7c5d32] bg-[#070609] shadow-[0_24px_80px_rgba(0,0,0,0.95)] overflow-hidden transition-all duration-200'
-    : 'relative w-full h-full overflow-hidden bg-[#070609] transition-all duration-200';
+    : isCssRotatedLandscape
+      ? 'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rotate-90 origin-center overflow-hidden bg-[#070609]'
+      : 'relative w-full h-full overflow-hidden bg-[#070609] transition-all duration-200';
+
+  const shellFrameStyle: React.CSSProperties | undefined = isCssRotatedLandscape
+    ? { width: viewportSize.h, height: viewportSize.w }
+    : undefined;
 
   if (screen === 'title') {
     return (
@@ -561,7 +660,7 @@ export default function App() {
 
   return (
     <div className={shellOuterClass}>
-      <div className={shellFrameClass}>
+      <div className={shellFrameClass} style={shellFrameStyle}>
         <canvas
           ref={canvasRef}
           onPointerMove={handleCanvasPointerMove}
@@ -575,6 +674,8 @@ export default function App() {
         {touchControlsEnabled && activePanel === 'none' && (
           <MobileControls
             hero={heroUI}
+            isLandscapeMobile={isLandscapeMobile}
+            isRotatedLandscape={isCssRotatedLandscape}
             onJoystickMove={(dx, dy) => {
               joystickVecRef.current = { x: dx, y: dy };
             }}
@@ -596,6 +697,7 @@ export default function App() {
           touchControlsEnabled={touchControlsEnabled}
           autoAttackEnabled={autoAttackEnabled}
           isMinimized={isMinimized}
+          isCompactHud={isCompactHud}
           statusBanner={statusBanner}
           onTogglePanel={setActivePanel}
           onUseBeltSlot={handleUseBeltSlot}

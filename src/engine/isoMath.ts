@@ -14,9 +14,10 @@ export interface LootHitbox {
 
 export function getResponsiveIsoZoom(canvasW: number, canvasH: number): number {
   const minDim = Math.min(canvasW, canvasH);
-  if (canvasW < 440) return 0.66;
-  if (canvasW < 780 || minDim < 480) return 0.78;
-  if (canvasW < 1040) return 0.9;
+  const isLandscapePhone = canvasW >= 540 && canvasH < 520;
+  if (isLandscapePhone) return 0.9;
+  if (canvasW < 440) return 0.74;
+  if (canvasW < 860 || minDim < 520) return 0.85;
   return 1;
 }
 
