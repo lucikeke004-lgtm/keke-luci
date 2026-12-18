@@ -208,6 +208,7 @@ export interface HeroState {
   elitesKilled: number;
   bossesKilled: number;
   maxFloorReached: number;
+  partners?: PartnerState[];
 }
 
 export type TileKind = 'void' | 'floor' | 'wall' | 'pillar' | 'water' | 'lava' | 'stairs_down' | 'stairs_up';
@@ -216,7 +217,7 @@ export type BiomeTheme = 'town' | 'crypt' | 'catacombs' | 'chaos';
 
 export interface WorldProp {
   id: string;
-  kind: 'torch' | 'barrel' | 'urn' | 'chest' | 'shrine' | 'waypoint' | 'campfire' | 'npc_akara' | 'npc_charsi' | 'stash_chest' | 'portal_dungeon';
+  kind: 'torch' | 'barrel' | 'urn' | 'chest' | 'shrine' | 'waypoint' | 'campfire' | 'npc_akara' | 'npc_charsi' | 'npc_smuggler' | 'stash_chest' | 'portal_dungeon';
   x: number;
   y: number;
   name: string;
@@ -295,8 +296,41 @@ export interface MinionEntity {
   animTime: number;
   attackAnim: number;
   hurtFlash: number;
-  lifeTimer: number;
+  lifeTimer?: number;
   path?: Array<{ x: number; y: number }>;
+  repathTimer?: number;
+  stuckTimer?: number;
+  lastX?: number;
+  lastY?: number;
+  moving?: boolean;
+}
+
+export interface PartnerState {
+  id: string;
+  heroClass: HeroClass;
+  skinId: string;
+  name: string;
+  title: string;
+  level: number;
+  xp: number;
+  xpToNext: number;
+  hp: number;
+  maxHp: number;
+  dead: boolean;
+  equipment: Partial<Record<EquipSlot, GameItem>>;
+  inventory: GameItem[];
+  x: number;
+  y: number;
+  dir: Direction8;
+  actionState: HeroActionState;
+  isRunning: boolean;
+  path: Array<{ x: number; y: number }>;
+  animTime: number;
+  attackAnimTimer: number;
+  attackAnimDuration: number;
+  buffAnimTimer: number;
+  hurtFlash: number;
+  attackTimer: number;
   repathTimer?: number;
   stuckTimer?: number;
   lastX?: number;
@@ -368,5 +402,5 @@ export interface TownPortalState {
   y: number;
 }
 
-export type ActivePanel = 'none' | 'character' | 'inventory' | 'skills' | 'vendor' | 'stash' | 'help';
+export type ActivePanel = 'none' | 'character' | 'inventory' | 'skills' | 'vendor' | 'stash' | 'smuggler' | 'partner' | 'help';
 export type GameScreen = 'title' | 'playing' | 'dead' | 'victory';

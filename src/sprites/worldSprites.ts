@@ -663,9 +663,89 @@ export function drawWorldPropSprite(
       ctx.fillText(isAkara ? 'Akara' : 'Charsi', sx, sy - 55);
       break;
     }
+    case 'npc_smuggler': {
+      ctx.fillStyle = 'rgba(0,0,0,0.52)';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy + 2, 16, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const breath = Math.sin(time * 2.5 + 0.7) * 1.1;
+
+      // Subtle emerald-gold merchant aura ring
+      ctx.strokeStyle = hovered ? 'rgba(250, 204, 21, 0.9)' : 'rgba(52, 211, 153, 0.55)';
+      ctx.lineWidth = hovered ? 2.0 : 1.4;
+      ctx.beginPath();
+      ctx.ellipse(sx, sy + 2, 19, 9.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Coin crate beside him
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(sx - 23, sy - 11, 12, 10);
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(sx - 23, sy - 11, 12, 10);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(sx - 20, sy - 13, 6, 3);
+
+      // Dark emerald-charcoal smuggler cloak
+      ctx.fillStyle = '#064e3b';
+      ctx.beginPath();
+      ctx.moveTo(sx - 10, sy - 35 - breath);
+      ctx.lineTo(sx + 10, sy - 35 - breath);
+      ctx.lineTo(sx + 14, sy - 1);
+      ctx.lineTo(sx - 14, sy - 1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Gold belt sash
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(sx - 10, sy - 19 - breath, 20, 4);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(sx - 3, sy - 19.5 - breath, 6, 5);
+
+      // Lantern staff on right hand
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(sx + 12, sy - 2);
+      ctx.lineTo(sx + 14, sy - 36 - breath);
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(sx + 14, sy - 38 - breath, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Face + shadowed hood + bandana mask
+      ctx.fillStyle = '#e7c29f';
+      ctx.beginPath();
+      ctx.arc(sx, sy - 41 - breath, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#065f46';
+      ctx.fillRect(sx - 5.5, sy - 40 - breath, 11, 4.5);
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(sx, sy - 42 - breath, 7.5, Math.PI * 0.85, Math.PI * 2.15);
+      ctx.fill();
+
+      ctx.font = '700 11px "Inter", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(0,0,0,0.88)';
+      ctx.fillText('Trùm Buôn Lậu', sx + 1, sy - 56);
+      ctx.fillStyle = '#34d399';
+      ctx.fillText('Trùm Buôn Lậu', sx, sy - 57);
+      break;
+    }
   }
 
-  if (hovered && prop.kind !== 'npc_akara' && prop.kind !== 'npc_charsi') {
+  if (
+    hovered &&
+    prop.kind !== 'npc_akara' &&
+    prop.kind !== 'npc_charsi' &&
+    prop.kind !== 'npc_smuggler'
+  ) {
     ctx.font = '600 11px "Inter", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(0,0,0,0.85)';

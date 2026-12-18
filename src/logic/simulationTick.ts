@@ -26,6 +26,7 @@ import {
   D2_MINION_ATK_SECONDS,
   D2_MINION_COOLDOWN_SECONDS,
 } from './d2Clock';
+import { applyPartnerDamage, tickPartners } from './partnerLogic';
 import { LogicCallbacks, SimWorld } from './types';
 
 export interface SimulationStepInput {
@@ -304,16 +305,16 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
     }
   }
 
-  // Minion AI (Xương Triệu Hồi): LOS targeting + A* pathing + wall-sliding + leash & unstick
+  // Minion AI (Xương Triệu Hồi): HP-based survival + aggressive hunting around hero + A* pathing + wall-sliding
   for (let i = world.minions.length - 1; i >= 0; i--) {
     const min = world.minions[i];
-    min.lifeTimer -= dt;
     min.animTime += dt;
     if (min.attackTimer > 0) min.attackTimer -= dt;
     if (min.attackAnim > 0) min.attackAnim = Math.max(0, min.attackAnim - dt);
     if (min.hurtFlash > 0) min.hurtFlash = Math.max(0, min.hurtFlash - dt);
     if ((min.repathTimer ?? 0) > 0) min.repathTimer = Math.max(0, (min.repathTimer ?? 0) - dt);
-    if (min.lifeTimer <= 0 || min.hp <= 0) {
+    if (min.hp <= 0) {
+      spawnParticles(world, min.x, min.y, '#e2e8f0', 14);
       world.minions.splice(i, 1);
       continue;
     }
@@ -331,7 +332,7 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
     const heroDx = hero.x - min.x;
     const heroDy = hero.y - min.y;
     const distHero = Math.hypot(heroDx, heroDy);
-    if (distHero > 12.5) {
+    if (distHero > 16.0) {
       const spot = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.55, 1.45);
       min.x = spot.x;
       min.y = spot.y;
@@ -344,39 +345,37 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
       continue;
     }
 
-    // 3. Target acquisition: prefer visible LOS monsters nearby, avoid chasing enemies across closed rooms
+    // 3. Proactive target acquisition: actively sweep monsters around the hero and minion
     let nearest: MonsterEntity | null = null;
     let bestScore = Infinity;
     let bestDist = 0;
-    if (distHero <= 10.5) {
-      for (const m of world.monsters) {
-        if (m.dead) continue;
-        const d = Math.hypot(m.x - min.x, m.y - min.y);
-        if (d > 8.8) continue;
-        const mHeroDist = Math.hypot(m.x - hero.x, m.y - hero.y);
-        if (mHeroDist > 11.5) continue;
+    for (const m of world.monsters) {
+      if (m.dead) continue;
+      const d = Math.hypot(m.x - min.x, m.y - min.y);
+      const mHeroDist = Math.hypot(m.x - hero.x, m.y - hero.y);
+      if (mHeroDist > 13.5 && d > 11.5) continue;
 
-        const los = hasClearLineOfSight(world.floor, min.x, min.y, m.x, m.y, 0.16);
-        // Only pursue blocked-LOS targets if close enough to path around a nearby corner
-        if (!los && d > 5.8) continue;
-        const score = los ? d : d + 4.5;
-        if (score < bestScore) {
-          bestScore = score;
-          bestDist = d;
-          nearest = m;
-        }
+      const los = hasClearLineOfSight(world.floor, min.x, min.y, m.x, m.y, 0.16);
+      // Allow pathing around pillars/corners for nearby targets around hero
+      if (!los && d > 10.5) continue;
+      const score = d + mHeroDist * 0.35 + (los ? 0 : 2.2);
+      if (score < bestScore) {
+        bestScore = score;
+        bestDist = d;
+        nearest = m;
       }
     }
 
     let goalX = hero.x;
     let goalY = hero.y;
-    let moveSpeed = 4.6;
+    let moveSpeed = 4.9;
     let shouldMove = false;
     let hasTarget = false;
     let inMeleeRange = false;
 
     if (nearest) {
       hasTarget = true;
+      nearest.alerted = true;
       const dx = nearest.x - min.x;
       const dy = nearest.y - min.y;
       min.dir = vectorToDir8(dx, dy);
@@ -392,14 +391,14 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
       } else {
         goalX = nearest.x;
         goalY = nearest.y;
-        moveSpeed = 4.35;
+        moveSpeed = 5.35;
         shouldMove = true;
       }
-    } else if (distHero > 2.2) {
+    } else if (distHero > 2.4) {
       min.dir = vectorToDir8(heroDx, heroDy);
       goalX = hero.x;
       goalY = hero.y;
-      moveSpeed = distHero > 5.5 ? 5.6 : 4.6;
+      moveSpeed = distHero > 5.5 ? 5.9 : 4.9;
       shouldMove = true;
     } else {
       min.path = [];
@@ -516,12 +515,19 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
       }
     }
 
+    min.moving = shouldMove;
     min.state = resolvePetActionState(min, hasTarget, inMeleeRange);
   }
 
+  // Partner AI (Paladin / Sorceress / Necromancer hired from Trùm Buôn Lậu)
+  tickPartners(world, hero, dt, callbacks, damageMonster);
+
   // Monster AI
   for (const m of world.monsters) {
-    if (m.dead) continue;
+    if (m.dead) {
+      if (m.corpseTimer > 0) m.corpseTimer = Math.max(0, m.corpseTimer - dt);
+      continue;
+    }
     m.animTime += dt;
     if (m.hurtFlash > 0) m.hurtFlash = Math.max(0, m.hurtFlash - dt);
     if (m.attackAnim > 0) m.attackAnim = Math.max(0, m.attackAnim - dt);
@@ -544,15 +550,32 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
     let targetX = hero.x;
     let targetY = hero.y;
     let targetMinion: MinionEntity | null = null;
+    let targetPartnerIndex = -1;
     let targetDist = distHero;
 
     for (const min of world.minions) {
       const md = Math.hypot(min.x - m.x, min.y - m.y);
-      if (md < targetDist * 0.85) {
+      if (md < targetDist * 1.1) {
         targetDist = md;
         targetX = min.x;
         targetY = min.y;
         targetMinion = min;
+        targetPartnerIndex = -1;
+      }
+    }
+
+    if (hero.partners) {
+      for (let pi = 0; pi < hero.partners.length; pi++) {
+        const pt = hero.partners[pi];
+        if (pt.dead) continue;
+        const pd = Math.hypot(pt.x - m.x, pt.y - m.y);
+        if (pd < targetDist * 1.08) {
+          targetDist = pd;
+          targetX = pt.x;
+          targetY = pt.y;
+          targetMinion = null;
+          targetPartnerIndex = pi;
+        }
       }
     }
 
@@ -589,8 +612,12 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
             angle: ang,
           });
         } else if (targetMinion) {
-          targetMinion.hp -= rawDmg;
+          const dmg = Math.max(1, Math.round(rawDmg));
+          targetMinion.hp -= dmg;
           targetMinion.hurtFlash = D2_FHR_SECONDS;
+          addFloatingText(world, targetMinion.x, targetMinion.y, `-${dmg}`, '#fca5a5');
+        } else if (targetPartnerIndex >= 0 && hero.partners?.[targetPartnerIndex]) {
+          applyPartnerDamage(world, hero.partners[targetPartnerIndex], rawDmg, callbacks);
         } else {
           const blocked = Math.random() * 100 < derived.blockChance;
           if (blocked) {
@@ -680,6 +707,38 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
         world.projectiles.splice(i, 1);
       }
     } else {
+      let hitMinion = false;
+      for (const min of world.minions) {
+        if (min.hp <= 0) continue;
+        if (Math.hypot(min.x - p.x, min.y - p.y) <= p.radius + 0.35) {
+          const raw = p.minDmg + Math.random() * (p.maxDmg - p.minDmg);
+          const dmg = Math.max(1, Math.round(raw));
+          min.hp -= dmg;
+          min.hurtFlash = D2_FHR_SECONDS;
+          addFloatingText(world, min.x, min.y, `-${dmg}`, '#fca5a5');
+          spawnParticles(world, min.x, min.y, '#e2e8f0', 5);
+          world.projectiles.splice(i, 1);
+          hitMinion = true;
+          break;
+        }
+      }
+      if (hitMinion) continue;
+
+      if (hero.partners) {
+        let hitPartner = false;
+        for (const pt of hero.partners) {
+          if (pt.dead) continue;
+          if (Math.hypot(pt.x - p.x, pt.y - p.y) <= p.radius + 0.38) {
+            const raw = p.minDmg + Math.random() * (p.maxDmg - p.minDmg);
+            applyPartnerDamage(world, pt, raw, callbacks);
+            world.projectiles.splice(i, 1);
+            hitPartner = true;
+            break;
+          }
+        }
+        if (hitPartner) continue;
+      }
+
       if (Math.hypot(hero.x - p.x, hero.y - p.y) <= p.radius + 0.35) {
         const raw = p.minDmg + Math.random() * (p.maxDmg - p.minDmg);
         const resPct =

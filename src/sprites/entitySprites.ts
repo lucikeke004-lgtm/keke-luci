@@ -1,4 +1,5 @@
-import woodSpiritSpriteUrl from '../assets/images/wood_spirit_sprite_1797570270285.jpg';
+import fallenSheetUrl from '../assets/images/fallen_sheet.png';
+import skeletonSheetUrl from '../assets/images/skeleton_sheet.png';
 import {
   D2_MINION_ATK_SECONDS,
   D2_PET_CYCLE_SPEC,
@@ -6,9 +7,33 @@ import {
 } from '../logic/d2Clock';
 import { MinionEntity, MonsterEntity, Projectile } from '../types/game';
 import { ELEMENT_SPRITE_COLORS, roundRect, shadeHex } from './canvasUtils';
-import { getProcessedSprite } from './spriteSheetCache';
+import { getProcessedSpriteSheet } from './spriteSheetCache';
 
-const WOOD_SPIRIT_SPRITE_URL = woodSpiritSpriteUrl;
+const SKELETON_SHEET = {
+  url: skeletonSheetUrl,
+  cellW: 96,
+  cellH: 96,
+  anchorX: 48,
+  anchorY: 82,
+  // Rows 0..7 match Direction8 order: S, SW, W, NW, N, NE, E, SE
+  idle: { startCol: 0, frames: 3, fps: 4.5 },
+  walk: { startCol: 3, frames: 4, fps: 9.0 },
+  attack: { startCol: 7, frames: 4, fps: 12.0 },
+  die: { startCol: 11, frames: 4, frameSec: 0.14 },
+} as const;
+
+const FALLEN_SHEET = {
+  url: fallenSheetUrl,
+  cellW: 96,
+  cellH: 96,
+  anchorX: 48,
+  anchorY: 82,
+  // Rows 0..7 match Direction8 order: S, SW, W, NW, N, NE, E, SE
+  idle: { startCol: 0, frames: 3, fps: 4.5 },
+  walk: { startCol: 3, frames: 4, fps: 9.5 },
+  attack: { startCol: 7, frames: 4, fps: 12.0 },
+  die: { startCol: 11, frames: 4, frameSec: 0.14 },
+} as const;
 
 export function drawMonster25D(
   ctx: CanvasRenderingContext2D,
@@ -21,8 +46,37 @@ export function drawMonster25D(
   ctx.save();
 
   if (m.dead) {
-    ctx.globalAlpha = 0.78;
-    if (m.archetype === 'skeleton') {
+    if (m.archetype === 'skeleton' || m.archetype === 'fallen') {
+      const sheetCfg = m.archetype === 'skeleton' ? SKELETON_SHEET : FALLEN_SHEET;
+      const sheet = getProcessedSpriteSheet(sheetCfg.url);
+      if (sheet) {
+        const dirRow = Math.max(0, Math.min(7, m.dir));
+        const elapsed = Math.max(0, 25 - m.corpseTimer);
+        const dieFrame = Math.min(
+          sheetCfg.die.frames - 1,
+          Math.floor(elapsed / sheetCfg.die.frameSec)
+        );
+        const srcCol = sheetCfg.die.startCol + dieFrame;
+        const targetH = m.archetype === 'fallen' ? 88 : 96;
+        const sc = targetH / sheetCfg.cellH;
+        const drawW = sheetCfg.cellW * sc;
+        const drawH = targetH;
+        ctx.globalAlpha = dieFrame === sheetCfg.die.frames - 1 ? 0.88 : 1;
+        ctx.drawImage(
+          sheet.canvas,
+          srcCol * sheetCfg.cellW,
+          dirRow * sheetCfg.cellH,
+          sheetCfg.cellW,
+          sheetCfg.cellH,
+          sx - sheetCfg.anchorX * sc,
+          sy + 2 - sheetCfg.anchorY * sc,
+          drawW,
+          drawH
+        );
+        ctx.restore();
+        return;
+      }
+      ctx.globalAlpha = 0.78;
       ctx.fillStyle = '#d6d3d1';
       ctx.beginPath();
       ctx.ellipse(sx, sy, 12, 5, 0.35, 0, Math.PI * 2);
@@ -38,6 +92,7 @@ export function drawMonster25D(
       ctx.arc(sx - 8, sy - 2, 4, 0, Math.PI * 2);
       ctx.fill();
     } else {
+      ctx.globalAlpha = 0.78;
       ctx.fillStyle = m.archetype === 'zombie' ? '#2c3e1b' : '#4a1414';
       ctx.beginPath();
       ctx.ellipse(sx, sy + 1, 14, 6.5, 0.25, 0, Math.PI * 2);
@@ -94,6 +149,73 @@ export function drawMonster25D(
   ctx.beginPath();
   ctx.ellipse(sx + lungeX * 0.5, sy + 2, 14 * scale, 7 * scale, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  // Enemy Skeleton Warrior & Fallen Imp 8-direction sprite sheet renderer
+  if (m.archetype === 'skeleton' || m.archetype === 'fallen') {
+    const sheetCfg = m.archetype === 'skeleton' ? SKELETON_SHEET : FALLEN_SHEET;
+    const sheet = getProcessedSpriteSheet(sheetCfg.url);
+    if (sheet) {
+      const dirRow = Math.max(0, Math.min(7, m.dir));
+      let clip: { startCol: number; frames: number; fps: number } = sheetCfg.idle;
+      let frameOffset = 0;
+
+      if (isAttacking) {
+        clip = sheetCfg.attack;
+        frameOffset = Math.min(clip.frames - 1, Math.floor(atkProg * clip.frames));
+      } else if (m.alerted) {
+        clip = sheetCfg.walk;
+        frameOffset = Math.floor(m.animTime * clip.fps) % clip.frames;
+      } else {
+        clip = sheetCfg.idle;
+        frameOffset = Math.floor((m.animTime + time * 0.15) * clip.fps) % clip.frames;
+      }
+
+      const srcCol = clip.startCol + frameOffset;
+      const targetH = m.archetype === 'fallen' ? 92 * Math.max(scale, 0.96) : 96 * scale;
+      const sc = targetH / sheetCfg.cellH;
+      const drawW = sheetCfg.cellW * sc;
+      const drawH = targetH;
+
+      ctx.save();
+      ctx.translate(sx, sy + 2);
+      if (m.poisonTimer > 0) {
+        ctx.filter = 'hue-rotate(55deg) saturate(1.25)';
+      } else if (m.chilledTimer > 0) {
+        ctx.filter = 'hue-rotate(155deg) saturate(1.35) brightness(1.08)';
+      }
+      ctx.drawImage(
+        m.hurtFlash > 0 ? sheet.hitCanvas : sheet.canvas,
+        srcCol * sheetCfg.cellW,
+        dirRow * sheetCfg.cellH,
+        sheetCfg.cellW,
+        sheetCfg.cellH,
+        -sheetCfg.anchorX * sc,
+        -sheetCfg.anchorY * sc,
+        drawW,
+        drawH
+      );
+      ctx.restore();
+
+      const barY = sy - (m.archetype === 'fallen' ? 62 : 66) * Math.max(scale, 0.92);
+      if (m.cursedTimer > 0) {
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(sx, barY + 2, 6.5, time * 3, time * 3 + Math.PI * 1.65);
+        ctx.stroke();
+      }
+      if (m.hp < m.maxHp || hovered) {
+        const bw = 36;
+        ctx.fillStyle = 'rgba(0,0,0,0.88)';
+        ctx.fillRect(sx - bw / 2 - 1, barY, bw + 2, 5);
+        ctx.fillStyle = m.rank === 'boss' ? '#f59e0b' : '#dc2626';
+        ctx.fillRect(sx - bw / 2, barY + 1, bw * Math.max(0, m.hp / m.maxHp), 3);
+      }
+
+      ctx.restore();
+      return;
+    }
+  }
 
   const baseTint =
     m.hurtFlash > 0
@@ -351,6 +473,21 @@ export function drawMonster25D(
   ctx.restore();
 }
 
+function drawMinionHealthBar(
+  ctx: CanvasRenderingContext2D,
+  min: MinionEntity,
+  cx: number,
+  topY: number
+) {
+  const bw = 32;
+  const bh = 3;
+  const ratio = min.maxHp > 0 ? Math.max(0, Math.min(1, min.hp / min.maxHp)) : 0;
+  ctx.fillStyle = 'rgba(0,0,0,0.88)';
+  ctx.fillRect(cx - bw / 2 - 1, topY - 1, bw + 2, bh + 2);
+  ctx.fillStyle = ratio > 0.5 ? '#22c55e' : ratio > 0.25 ? '#facc15' : '#ef4444';
+  ctx.fillRect(cx - bw / 2, topY, bw * ratio, bh);
+}
+
 export function drawMinion25D(
   ctx: CanvasRenderingContext2D,
   min: MinionEntity,
@@ -388,47 +525,47 @@ export function drawMinion25D(
   ctx.ellipse(sx, sy + 1, 13, 6.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  const sprite = getProcessedSprite(WOOD_SPIRIT_SPRITE_URL, { removeInteriorWhite: true });
-  if (sprite) {
-    const targetH = 62;
-    const scale = targetH / sprite.height;
-    const drawW = sprite.width * scale;
-    const drawH = targetH;
-
-    const rawAtkProg = min.attackAnim > 0 ? 1 - min.attackAnim / D2_MINION_ATK_SECONDS : 0;
-    const atkProg =
-      min.attackAnim > 0
-        ? Math.min(1, Math.floor(rawAtkProg * petSpec.frames) / petSpec.frames + 0.08)
-        : 0;
-    const lungeX = min.attackAnim > 0 ? Math.sin(atkProg * Math.PI) * 5.5 * flip : 0;
-    const lean = isChasing ? 0.08 : isAttacking ? 0.12 : 0;
-
-    ctx.save();
-    ctx.translate(sx + lungeX, sy + 2 - Math.abs(bob));
-    ctx.scale(flip, 1);
-    ctx.rotate(lean);
-    ctx.drawImage(isHit ? sprite.hitCanvas : sprite.canvas, -drawW / 2, -drawH, drawW, drawH);
+  const skelSheet = getProcessedSpriteSheet(SKELETON_SHEET.url);
+  if (skelSheet) {
+    const dirRow = Math.max(0, Math.min(7, min.dir));
+    let clip: { startCol: number; frames: number; fps: number } = SKELETON_SHEET.idle;
+    let frameOffset = 0;
 
     if (isAttacking) {
-      const startAng = -Math.PI * 0.38 + atkProg * 0.55;
-      const endAng = Math.PI * 0.32 + atkProg * 0.55;
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 4.2;
-      ctx.shadowColor = '#cbd5e1';
-      ctx.shadowBlur = 12;
-      ctx.beginPath();
-      ctx.arc(10, -30, 18, startAng, endAng);
-      ctx.stroke();
-
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.6;
-      ctx.shadowBlur = 4;
-      ctx.beginPath();
-      ctx.arc(10, -30, 18, startAng + 0.08, endAng);
-      ctx.stroke();
+      clip = SKELETON_SHEET.attack;
+      const rawAtkProg =
+        min.attackAnim > 0
+          ? Math.max(0, Math.min(0.999, 1 - min.attackAnim / D2_MINION_ATK_SECONDS))
+          : 0;
+      frameOffset = Math.floor(rawAtkProg * clip.frames);
+    } else if (isChasing || min.moving) {
+      clip = SKELETON_SHEET.walk;
+      frameOffset = Math.floor(min.animTime * clip.fps) % clip.frames;
+    } else {
+      clip = SKELETON_SHEET.idle;
+      frameOffset = Math.floor(min.animTime * clip.fps) % clip.frames;
     }
 
-    ctx.restore();
+    const srcCol = clip.startCol + frameOffset;
+    const targetH = 100;
+    const sc = targetH / SKELETON_SHEET.cellH;
+    const drawW = SKELETON_SHEET.cellW * sc;
+    const drawH = targetH;
+
+    ctx.drawImage(
+      isHit ? skelSheet.hitCanvas : skelSheet.canvas,
+      srcCol * SKELETON_SHEET.cellW,
+      dirRow * SKELETON_SHEET.cellH,
+      SKELETON_SHEET.cellW,
+      SKELETON_SHEET.cellH,
+      sx - SKELETON_SHEET.anchorX * sc,
+      sy + 2 - SKELETON_SHEET.anchorY * sc,
+      drawW,
+      drawH
+    );
+
+    drawMinionHealthBar(ctx, min, sx, sy - 69);
+
     ctx.restore();
     return;
   }
@@ -456,6 +593,8 @@ export function drawMinion25D(
     ctx.lineTo(sx + 15 * flip, sy - 34 - bob);
   }
   ctx.stroke();
+
+  drawMinionHealthBar(ctx, min, sx, sy - 46 - bob);
 
   ctx.restore();
 }

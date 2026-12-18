@@ -148,6 +148,7 @@ export function generateTownFloor(): DungeonFloor {
     { id: 'town_stash', kind: 'stash_chest', x: 14.5, y: 14.0, name: 'Rương Đồ Cá Nhân (Stash)' },
     { id: 'town_akara', kind: 'npc_akara', x: 19.5, y: 14.5, name: 'Akara — Dược Sư & Hồi Phục' },
     { id: 'town_charsi', kind: 'npc_charsi', x: 14.0, y: 19.5, name: 'Charsi — Thợ Rèn Trang Bị' },
+    { id: 'town_smuggler', kind: 'npc_smuggler', x: 16.5, y: 13.5, name: 'Trùm Buôn Lậu — Thuê Partner (1000g)' },
     { id: 'town_wp', kind: 'waypoint', x: 19.5, y: 19.5, name: 'Điểm Dịch Chuyển (Waypoint)' },
     { id: 'town_torch_1', kind: 'torch', x: 12.5, y: 12.5, name: 'Đuốc Trại' },
     { id: 'town_torch_2', kind: 'torch', x: 21.5, y: 12.5, name: 'Đuốc Trại' },

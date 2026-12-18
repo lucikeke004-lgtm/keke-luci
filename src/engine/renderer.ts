@@ -5,7 +5,7 @@ import {
   drawMonster25D,
   drawProjectileSprite,
 } from '../sprites/entitySprites';
-import { drawHero25D } from '../sprites/heroSprite';
+import { drawHero25D, drawPartner25D } from '../sprites/heroSprite';
 import {
   drawDiabloAutomap,
   drawFloorTileSprite,
@@ -261,6 +261,16 @@ export function renderIsometricWorld(input: RenderFrameInput): LootHitbox[] {
       depth: min.x + min.y,
       draw: () => drawMinion25D(ctx, min, sx, sy + TILE_H * 0.5),
     });
+  }
+
+  if (hero.partners) {
+    for (const pt of hero.partners) {
+      const { sx, sy } = worldToScreen(pt.x, pt.y, camX, camY, width, height);
+      drawables.push({
+        depth: pt.dead ? pt.x + pt.y - 0.3 : pt.x + pt.y,
+        draw: () => drawPartner25D(ctx, pt, sx, sy + TILE_H * 0.5, time),
+      });
+    }
   }
 
   {

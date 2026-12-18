@@ -27,6 +27,7 @@ interface PoseSnapshot {
   heroAnimTime: number;
   monsters: Map<string, { x: number; y: number; animTime: number }>;
   minions: Map<string, { x: number; y: number; animTime: number }>;
+  partners: Map<string, { x: number; y: number; animTime: number }>;
   projectiles: Map<string, { x: number; y: number }>;
   particles: WeakMap<Particle, { x: number; y: number; z: number }>;
   floatingTexts: Map<string, { z: number }>;
@@ -41,6 +42,7 @@ function createPoseSnapshot(): PoseSnapshot {
     heroAnimTime: 0,
     monsters: new Map(),
     minions: new Map(),
+    partners: new Map(),
     projectiles: new Map(),
     particles: new WeakMap(),
     floatingTexts: new Map(),
@@ -62,6 +64,13 @@ function capturePoseSnapshot(snap: PoseSnapshot, world: SimWorld, hero: HeroStat
   snap.minions.clear();
   for (const min of world.minions) {
     snap.minions.set(min.id, { x: min.x, y: min.y, animTime: min.animTime });
+  }
+
+  snap.partners.clear();
+  if (hero.partners) {
+    for (const pt of hero.partners) {
+      snap.partners.set(pt.id, { x: pt.x, y: pt.y, animTime: pt.animTime });
+    }
   }
 
   snap.projectiles.clear();
@@ -109,14 +118,26 @@ function buildInterpolatedScene(
 
   // Snap instead of interpolating if hero teleported or warped
   const heroJump = Math.hypot(hero.x - snap.heroX, hero.y - snap.heroY);
+  const interpolatedPartners = hero.partners?.map((pt) => {
+    const prev = snap.partners.get(pt.id);
+    if (!prev || Math.hypot(pt.x - prev.x, pt.y - prev.y) > 3.0) return pt;
+    return {
+      ...pt,
+      x: lerp(prev.x, pt.x, alpha),
+      y: lerp(prev.y, pt.y, alpha),
+      animTime: lerp(prev.animTime, pt.animTime, alpha),
+    };
+  });
+
   const renderHero: HeroState =
     heroJump > 3.5
-      ? hero
+      ? { ...hero, partners: interpolatedPartners }
       : {
           ...hero,
           x: lerp(snap.heroX, hero.x, alpha),
           y: lerp(snap.heroY, hero.y, alpha),
           animTime: lerp(snap.heroAnimTime, hero.animTime, alpha),
+          partners: interpolatedPartners,
         };
 
   const renderMonsters: MonsterEntity[] = world.monsters.map((m) => {

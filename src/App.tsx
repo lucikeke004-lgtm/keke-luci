@@ -4,7 +4,9 @@ import { CharacterPanel } from './components/CharacterPanel';
 import { HudOverlay } from './components/HudOverlay';
 import { InventoryPanel } from './components/InventoryPanel';
 import { MobileControls } from './components/MobileControls';
+import { PartnerPanel } from './components/PartnerPanel';
 import { SkillTreePanel } from './components/SkillTreePanel';
+import { SmugglerModal } from './components/SmugglerModal';
 import { TitleScreen } from './components/TitleScreen';
 import { VendorModal } from './components/VendorModal';
 import { getClassSkills } from './data/skills';
@@ -42,6 +44,12 @@ import {
   useConsumableAction,
   usePotionByTypeAction,
 } from './logic/inventoryActions';
+import {
+  buyPartnerAction,
+  equipPartnerItemAction,
+  revivePartnerAction,
+  unequipPartnerSlotAction,
+} from './logic/partnerLogic';
 import { LogicCallbacks, SimWorld } from './logic/types';
 import {
   ActivePanel,
@@ -58,6 +66,7 @@ import {
 export default function App() {
   const [screen, setScreen] = useState<GameScreen>('title');
   const [activePanel, setActivePanel] = useState<ActivePanel>('none');
+  const [selectedPartnerId, setSelectedPartnerId] = useState<string | null>(null);
   const [vendorInitialTab, setVendorInitialTab] = useState<'merchant' | 'stash' | 'waypoint'>('merchant');
   const [showAutomap, setShowAutomap] = useState<boolean>(false);
   const [muted, setMuted] = useState<boolean>(false);
@@ -129,6 +138,11 @@ export default function App() {
       stash: [...h.stash],
       belt: [...h.belt] as HeroState['belt'],
       skillCooldowns: { ...h.skillCooldowns },
+      partners: h.partners?.map((pt) => ({
+        ...pt,
+        equipment: { ...pt.equipment },
+        inventory: [...pt.inventory],
+      })),
     });
   }, []);
 
@@ -147,6 +161,7 @@ export default function App() {
         setVendorInitialTab(tab);
         setActivePanel('vendor');
       },
+      onOpenSmuggler: () => setActivePanel('smuggler'),
       onVictory: () => setScreen('victory'),
       onHeroDeath: () => setScreen('dead'),
     }),
@@ -358,6 +373,7 @@ export default function App() {
       if (lower === 'c') setActivePanel((p) => (p === 'character' ? 'none' : 'character'));
       else if (lower === 'i') setActivePanel((p) => (p === 'inventory' ? 'none' : 'inventory'));
       else if (lower === 's') setActivePanel((p) => (p === 'skills' ? 'none' : 'skills'));
+      else if (lower === 'p') setActivePanel((p) => (p === 'partner' ? 'none' : 'partner'));
       else if (lower === 'h') setActivePanel((p) => (p === 'help' ? 'none' : 'help'));
       else if (lower === 'a') {
         setAutoAttackEnabled((v) => {
@@ -736,6 +752,14 @@ export default function App() {
           }}
           onToggleMinimize={handleToggleMinimize}
           onCastTownPortal={handleCastTownPortal}
+          onOpenPartnerById={(partnerId) => {
+            if (activePanel === 'partner' && selectedPartnerId === partnerId) {
+              setActivePanel('none');
+            } else {
+              setSelectedPartnerId(partnerId);
+              setActivePanel('partner');
+            }
+          }}
         />
 
       {activePanel === 'character' && (
@@ -816,6 +840,38 @@ export default function App() {
         />
       )}
 
+      {activePanel === 'smuggler' && (
+        <SmugglerModal
+          hero={heroUI}
+          onBuyPartner={(heroClass) =>
+            buyPartnerAction(worldRef.current, heroRef.current, heroClass, logicCallbacks)
+          }
+          onOpenPartnerPanel={() => setActivePanel('partner')}
+          onClose={() => setActivePanel('none')}
+        />
+      )}
+
+      {activePanel === 'partner' && (
+        <PartnerPanel
+          hero={heroUI}
+          inTown={floorUI.floorNumber === 0}
+          selectedPartnerId={selectedPartnerId}
+          onSelectPartnerId={setSelectedPartnerId}
+          onEquipPartnerItem={(partnerId, itemUid) =>
+            equipPartnerItemAction(heroRef.current, partnerId, itemUid, logicCallbacks)
+          }
+          onUnequipPartnerSlot={(partnerId, slot) =>
+            unequipPartnerSlotAction(heroRef.current, partnerId, slot, logicCallbacks)
+          }
+          onDropItem={(uid) => dropItemAction(worldRef.current, heroRef.current, uid, logicCallbacks)}
+          onSortInventory={() => sortInventoryAction(heroRef.current, logicCallbacks)}
+          onRevivePartner={(partnerId, free) =>
+            revivePartnerAction(heroRef.current, partnerId, free, logicCallbacks)
+          }
+          onClose={() => setActivePanel('none')}
+        />
+      )}
+
       {activePanel === 'help' && (
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/70 p-4">
           <div className="w-full max-w-lg max-h-[90%] overflow-y-auto rounded-md border border-[#7c5d32] bg-[#100e12] p-5 shadow-2xl">
@@ -837,7 +893,7 @@ export default function App() {
               <li><strong className="text-[#f4cf6e]">Chuột Phải (RMB):</strong> Thi triển kỹ năng đặc biệt (Búa Thần, Cầu Lửa, Dịch Chuyển, Triệu Hồi Xương, Kích Nổ Xác...).</li>
               <li><strong className="text-[#f4cf6e]">Phím 1 – 4:</strong> Uống bình Máu / Mana / Tái tạo / Thể lực ở thắt lưng.</li>
               <li><strong className="text-[#f4cf6e]">Tab / Alt / T / Ctrl / A:</strong> Bản đồ Automap (Tab) · Hiện đồ rơi (Alt) · Về Trại (T) · Chạy/Đi bộ (Ctrl) · Tự Đánh (A).</li>
-              <li><strong className="text-[#f4cf6e]">Phím C / I / S:</strong> Mở bảng Chỉ số · Túi đồ &amp; Khảm Ngọc/Rune · Bảng Kỹ Năng.</li>
+              <li><strong className="text-[#f4cf6e]">Phím C / I / S / P:</strong> Chỉ số · Túi đồ &amp; Khảm Ngọc/Rune · Kỹ Năng · Partner (thuê tại Trùm Buôn Lậu - 1000g).</li>
             </ul>
           </div>
         </div>

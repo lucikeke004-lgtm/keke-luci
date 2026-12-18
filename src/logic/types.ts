@@ -57,6 +57,7 @@ export interface LogicCallbacks {
   onLevelUp?: (newLevel: number) => void;
   onFloorEntered?: (floorName: string, floorNumber: number) => void;
   onOpenVendor?: (tab: 'merchant' | 'stash' | 'waypoint') => void;
+  onOpenSmuggler?: () => void;
   onVictory?: () => void;
   onHeroDeath?: () => void;
 }

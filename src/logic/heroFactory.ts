@@ -9,6 +9,7 @@ import { CLASS_METADATA, getClassSkills } from '../data/skills';
 import { generateTownFloor, updateVisibility } from '../engine/dungeon';
 import { computeDerivedStats } from '../engine/stats';
 import { GameItem, HeroClass, HeroState } from '../types/game';
+import { migratePartnerInventoriesToSharedBag } from './partnerLogic';
 import { SAVE_KEY, SavedPayload, SavedSummary, SimWorld } from './types';
 
 export function createInitialHero(heroClass: HeroClass, skinId: string, name: string): HeroState {
@@ -160,6 +161,7 @@ export function loadSavedHero(): HeroState | null {
     }
     if (!parsed.hero.actionState) parsed.hero.actionState = 'idle';
     if (typeof parsed.hero.buffAnimTimer !== 'number') parsed.hero.buffAnimTimer = 0;
+    migratePartnerInventoriesToSharedBag(parsed.hero);
     return parsed.hero;
   } catch {
     return null;

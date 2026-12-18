@@ -16,6 +16,7 @@ import {
   Sword,
   Swords,
   User,
+  Users,
   Volume2,
   VolumeX,
   Wind,
@@ -52,6 +53,7 @@ interface HudOverlayProps {
   onToggleAutoAttack: () => void;
   onToggleMinimize: () => void;
   onCastTownPortal: () => void;
+  onOpenPartnerById: (partnerId: string) => void;
 }
 
 export function renderSkillIcon(iconKey: string, className = 'w-5 h-5') {
@@ -101,6 +103,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
   onToggleAutoAttack,
   onToggleMinimize,
   onCastTownPortal,
+  onOpenPartnerById,
 }) => {
   const [skillPickerSide, setSkillPickerSide] = useState<'left' | 'right' | null>(null);
 
@@ -137,53 +140,104 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
           isCompactHud ? 'flex-nowrap px-2 pt-1.5 gap-1.5' : 'flex-wrap px-4 pt-3 gap-4'
         }`}
       >
-        {/* Top Left: Portrait Medallion, Location & Gold */}
-        <div
-          className={`pointer-events-auto flex items-center rounded border border-[#4c3a23] bg-[#0e0c10]/85 shadow-lg min-w-0 ${
-            isCompactHud
-              ? 'gap-1.5 px-1.5 py-0.5 max-w-[39vw] sm:max-w-[44vw]'
-              : 'gap-2.5 px-3 py-2 max-w-none'
-          }`}
-        >
-          <button
-            type="button"
-            onClick={() => onTogglePanel(activePanel === 'character' ? 'none' : 'character')}
-            title="Bảng Chỉ Số Nhân Vật [C]"
-            className={`rounded border border-[#8c6838] overflow-hidden bg-[#09080a] hover:border-[#facc15] transition cursor-pointer shrink-0 ${
-              isCompactHud ? 'w-7 h-7' : 'w-11 h-11'
+        {/* Top Left: Portrait Medallion, Location, Gold + Hired Partner Icons underneath */}
+        <div className="flex flex-col items-start gap-1.5 min-w-0">
+          <div
+            className={`pointer-events-auto flex items-center rounded border border-[#4c3a23] bg-[#0e0c10]/85 shadow-lg min-w-0 ${
+              isCompactHud
+                ? 'gap-1.5 px-1.5 py-0.5 max-w-[39vw] sm:max-w-[44vw]'
+                : 'gap-2.5 px-3 py-2 max-w-none'
             }`}
           >
-            <img
-              src={portraitSrc}
-              alt={hero.name}
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
-            />
-          </button>
-          <div className="min-w-0">
-            <div
-              className={`font-diablo font-bold tracking-wide text-[#f2d06b] truncate ${
-                isCompactHud ? 'text-[10px] leading-tight' : 'text-xs'
+            <button
+              type="button"
+              onClick={() => onTogglePanel(activePanel === 'character' ? 'none' : 'character')}
+              title="Bảng Chỉ Số Nhân Vật [C]"
+              className={`rounded border border-[#8c6838] overflow-hidden bg-[#09080a] hover:border-[#facc15] transition cursor-pointer shrink-0 ${
+                isCompactHud ? 'w-7 h-7' : 'w-11 h-11'
               }`}
             >
-              {floorName}
-            </div>
-            <div
-              className={`flex items-center gap-1.5 text-[#b8ae99] font-mono-num truncate ${
-                isCompactHud ? 'text-[9px] leading-tight mt-0.5' : 'text-[11px] mt-0.5 gap-2'
-              }`}
-            >
-              <span>Lv.{hero.level}</span>
-              <span aria-hidden="true">·</span>
-              <span className="text-[#facc15]">{hero.gold.toLocaleString()}g</span>
-              {!isCompactHud && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>Diệt: {hero.kills}</span>
-                </>
-              )}
+              <img
+                src={portraitSrc}
+                alt={hero.name}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            </button>
+            <div className="min-w-0">
+              <div
+                className={`font-diablo font-bold tracking-wide text-[#f2d06b] truncate ${
+                  isCompactHud ? 'text-[10px] leading-tight' : 'text-xs'
+                }`}
+              >
+                {floorName}
+              </div>
+              <div
+                className={`flex items-center gap-1.5 text-[#b8ae99] font-mono-num truncate ${
+                  isCompactHud ? 'text-[9px] leading-tight mt-0.5' : 'text-[11px] mt-0.5 gap-2'
+                }`}
+              >
+                <span>Lv.{hero.level}</span>
+                <span aria-hidden="true">·</span>
+                <span className="text-[#facc15]">{hero.gold.toLocaleString()}g</span>
+                {!isCompactHud && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>Diệt: {hero.kills}</span>
+                  </>
+                )}
+              </div>
             </div>
           </div>
+
+          {/* Hired Partner Portrait Icons directly below hero portrait */}
+          {(hero.partners?.length ?? 0) > 0 && (
+            <div className="pointer-events-auto flex items-center gap-1.5">
+              {hero.partners?.map((pt) => {
+                const ptSkin = getSkinById(pt.skinId, pt.heroClass);
+                const ptHpPct = pt.dead
+                  ? 0
+                  : Math.max(0, Math.min(100, (pt.hp / Math.max(1, pt.maxHp)) * 100));
+                const hpBarColor =
+                  ptHpPct > 50 ? '#38bdf8' : ptHpPct > 25 ? '#facc15' : '#ef4444';
+                return (
+                  <button
+                    key={pt.id}
+                    type="button"
+                    onClick={() => onOpenPartnerById(pt.id)}
+                    title={`${pt.name} (Lv.${pt.level}) — Nhấn để xem chỉ số & túi đồ`}
+                    className={`relative rounded border overflow-hidden bg-[#09080a] shadow-md transition cursor-pointer shrink-0 ${
+                      isCompactHud ? 'w-8 h-8' : 'w-11 h-11'
+                    } ${
+                      pt.dead
+                        ? 'border-[#dc2626] opacity-70 grayscale'
+                        : 'border-[#38bdf8]/80 hover:border-[#facc15]'
+                    }`}
+                  >
+                    <img
+                      src={ptSkin.portraitUrl}
+                      alt={pt.name}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                    <span
+                      className={`absolute top-0 right-0 px-0.5 rounded-bl bg-black/80 font-mono-num font-bold text-[#fde68a] leading-none ${
+                        isCompactHud ? 'text-[7px] py-0.5' : 'text-[8px] py-0.5'
+                      }`}
+                    >
+                      {pt.level}
+                    </span>
+                    <div className="absolute inset-x-0 bottom-0 h-1 bg-black/85">
+                      <div
+                        className="h-full transition-all duration-100"
+                        style={{ width: `${ptHpPct}%`, backgroundColor: hpBarColor }}
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Desktop Center Target Nameplate & Banner */}
@@ -575,6 +629,26 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                   {!isCompactHud && <span>S</span>}
                   {hero.skillPoints > 0 && (
                     <span className="text-[#facc15] font-mono-num text-[9px]">+{hero.skillPoints}</span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onTogglePanel(activePanel === 'partner' ? 'none' : 'partner')}
+                  title="Bảng Partner [P]"
+                  className={`relative flex items-center justify-center gap-0.5 rounded border font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
+                    isCompactHud ? 'w-7 h-7 text-[10px]' : 'px-2 py-1.5 text-[11px]'
+                  } ${
+                    activePanel === 'partner'
+                      ? 'border-[#38bdf8] bg-[#0e2336] text-[#bae6fd]'
+                      : 'border-[#4c3a23] bg-[#161312] text-[#ded4bc] hover:border-[#38bdf8]'
+                  }`}
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  {!isCompactHud && <span>P</span>}
+                  {(hero.partners?.length ?? 0) > 0 && (
+                    <span className="text-[#38bdf8] font-mono-num text-[9px]">
+                      {hero.partners?.length}
+                    </span>
                   )}
                 </button>
               </div>

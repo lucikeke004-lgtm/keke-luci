@@ -173,3 +173,48 @@ export function getProcessedSprite(
   }
   return null;
 }
+
+const rawSheetCache = new Map<string, ProcessedSprite | 'loading' | 'error'>();
+
+/**
+ * Tải trực tiếp sprite sheet PNG đã tách nền sẵn (không chạy flood-fill lúc runtime)
+ * và tạo sẵn hitCanvas nháy đỏ cho trạng thái trúng đòn.
+ */
+export function getProcessedSpriteSheet(url: string): ProcessedSprite | null {
+  const cached = rawSheetCache.get(url);
+  if (cached && cached !== 'loading' && cached !== 'error') {
+    return cached;
+  }
+  if (!cached && typeof Image !== 'undefined') {
+    rawSheetCache.set(url, 'loading');
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const cctx = canvas.getContext('2d')!;
+        cctx.drawImage(img, 0, 0, w, h);
+
+        const hitCanvas = document.createElement('canvas');
+        hitCanvas.width = w;
+        hitCanvas.height = h;
+        const hctx = hitCanvas.getContext('2d')!;
+        hctx.drawImage(canvas, 0, 0);
+        hctx.globalCompositeOperation = 'source-atop';
+        hctx.fillStyle = 'rgba(239, 68, 68, 0.56)';
+        hctx.fillRect(0, 0, w, h);
+
+        rawSheetCache.set(url, { canvas, hitCanvas, width: w, height: h });
+      } catch {
+        rawSheetCache.set(url, 'error');
+      }
+    };
+    img.onerror = () => rawSheetCache.set(url, 'error');
+    img.src = url;
+  }
+  return null;
+}

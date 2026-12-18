@@ -1,9 +1,9 @@
 import { getSkinById } from '../data/characterSkins';
 import { resolveHeroActionState, toDirection4 } from '../logic/characterStateMachine';
-import { D2_HERO_CYCLE_SPEC, sampleD2FramePhase } from '../logic/d2Clock';
-import { Direction4, HeroActionState, HeroState } from '../types/game';
+import { D2_BUFF_SECONDS, D2_HERO_CYCLE_SPEC, sampleD2FramePhase } from '../logic/d2Clock';
+import { Direction4, HeroActionState, HeroState, PartnerState } from '../types/game';
 import { ELEMENT_SPRITE_COLORS, roundRect, shadeHex } from './canvasUtils';
-import { getProcessedSprite } from './spriteSheetCache';
+import { getProcessedSprite, getProcessedSpriteSheet } from './spriteSheetCache';
 
 export interface HeroAnimPose {
   state: HeroActionState;
@@ -168,20 +168,91 @@ export function drawHero25D(
   }
 
   // Soft 2.5D ground contact shadow (breathes subtly with bob)
-  const processedSprite = skin.spriteUrl ? getProcessedSprite(skin.spriteUrl) : null;
+  const sheetSpec = skin.spriteSheet;
+  const processedSheet = sheetSpec ? getProcessedSpriteSheet(sheetSpec.url) : null;
+  const processedSprite =
+    !sheetSpec && skin.spriteUrl ? getProcessedSprite(skin.spriteUrl) : null;
   const shadowScale = 1 - Math.min(0.14, Math.abs(bob) * 0.03);
   ctx.fillStyle = 'rgba(0,0,0,0.6)';
   ctx.beginPath();
   ctx.ellipse(
     rx,
     sy + 2,
-    (processedSprite ? 26 : 18) * shadowScale,
-    (processedSprite ? 12 : 9) * shadowScale,
+    (processedSprite ? 26 : processedSheet ? 19 : 18) * shadowScale,
+    (processedSprite ? 12 : processedSheet ? 9.5 : 9) * shadowScale,
     0,
     0,
     Math.PI * 2
   );
   ctx.fill();
+
+  // Multi-direction animated sprite sheet renderer (e.g. Necromancer 8-dir IDLE/WALK/SUMMON/CAST)
+  if (sheetSpec && processedSheet) {
+    const dirRow = Math.max(0, Math.min(7, hero.dir));
+    let clip = sheetSpec.animations.idle;
+    let frameOffset = 0;
+
+    if (state === 'dead') {
+      if (sheetSpec.animations.die) {
+        clip = sheetSpec.animations.die;
+        frameOffset = clip.frames - 1;
+      } else {
+        clip = sheetSpec.animations.idle;
+        frameOffset = 0;
+      }
+    } else if (hero.attackAnimTimer > 0) {
+      clip = sheetSpec.animations.attack;
+      const rawAtkProg = Math.max(
+        0,
+        Math.min(0.999, 1 - hero.attackAnimTimer / Math.max(0.08, hero.attackAnimDuration))
+      );
+      frameOffset = Math.floor(rawAtkProg * clip.frames);
+    } else if (isBuffing) {
+      clip = sheetSpec.animations.buff;
+      const rawBuffProg = Math.max(
+        0,
+        Math.min(0.999, 1 - hero.buffAnimTimer / Math.max(0.12, D2_BUFF_SECONDS))
+      );
+      frameOffset = Math.floor(rawBuffProg * clip.frames);
+    } else if (isMoving) {
+      clip = sheetSpec.animations.move;
+      const activeFps = hero.isRunning ? clip.fps * 1.2 : clip.fps * 0.8;
+      frameOffset = Math.floor(hero.animTime * activeFps) % clip.frames;
+    } else {
+      clip = sheetSpec.animations.idle;
+      frameOffset = Math.floor(time * clip.fps) % clip.frames;
+    }
+
+    const srcCol = clip.startCol + frameOffset;
+    const srcX = srcCol * sheetSpec.cellW;
+    const srcY = dirRow * sheetSpec.cellH;
+    const scale = sheetSpec.targetHeight / sheetSpec.cellH;
+    const drawW = sheetSpec.cellW * scale;
+    const drawH = sheetSpec.cellH * scale;
+    const anchorDrawX = sheetSpec.anchorX * scale;
+    const anchorDrawY = sheetSpec.anchorY * scale;
+
+    ctx.save();
+    ctx.translate(rx, sy + 2);
+    if (state === 'dead') {
+      ctx.rotate(-0.45 * flip);
+    }
+    const imgToDraw = isHit ? processedSheet.hitCanvas : processedSheet.canvas;
+    ctx.drawImage(
+      imgToDraw,
+      srcX,
+      srcY,
+      sheetSpec.cellW,
+      sheetSpec.cellH,
+      -anchorDrawX,
+      -anchorDrawY,
+      drawW,
+      drawH
+    );
+    ctx.restore();
+    ctx.restore();
+    return;
+  }
 
   if (processedSprite) {
     const targetH = 88;
@@ -577,6 +648,111 @@ export function drawHero25D(
     ctx.lineWidth = 1.2;
     ctx.stroke();
   }
+
+  ctx.restore();
+}
+
+export function drawPartner25D(
+  ctx: CanvasRenderingContext2D,
+  partner: PartnerState,
+  sx: number,
+  sy: number,
+  time: number
+) {
+  ctx.save();
+
+  if (partner.dead) {
+    ctx.globalAlpha = 0.45;
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(sx, sy + 2, 16, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = '700 10px "Inter", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(0,0,0,0.85)';
+    ctx.fillText(`${partner.name} (Gục ngã)`, sx + 1, sy - 10);
+    ctx.fillStyle = '#fca5a5';
+    ctx.fillText(`${partner.name} (Gục ngã)`, sx, sy - 11);
+    ctx.restore();
+    return;
+  }
+
+  // Friendly cyan/emerald partner aura ring on the ground
+  const accent =
+    partner.heroClass === 'paladin'
+      ? 'rgba(250, 204, 21, 0.7)'
+      : partner.heroClass === 'sorceress'
+        ? 'rgba(56, 189, 248, 0.75)'
+        : 'rgba(74, 222, 128, 0.75)';
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.ellipse(sx, sy + 2, 18, 9, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Reuse hero renderer with a lightweight proxy HeroState
+  const proxyHero: HeroState = {
+    name: partner.name,
+    heroClass: partner.heroClass,
+    skinId: partner.skinId,
+    level: partner.level,
+    xp: partner.xp,
+    xpToNext: partner.xpToNext,
+    hp: partner.hp,
+    mana: 100,
+    stamina: 100,
+    gold: 0,
+    statPoints: 0,
+    skillPoints: 0,
+    baseAttrs: { str: 20, dex: 20, vit: 20, ene: 20 },
+    skillRanks: {},
+    leftSkillId: '',
+    rightSkillId: '',
+    activeAuraId: null,
+    equipment: partner.equipment,
+    inventory: partner.inventory,
+    stash: [],
+    belt: [null, null, null, null],
+    x: partner.x,
+    y: partner.y,
+    vx: partner.actionState === 'move' ? 1 : 0,
+    vy: 0,
+    dir: partner.dir,
+    actionState: partner.actionState,
+    isRunning: partner.isRunning,
+    path: partner.path,
+    animTime: partner.animTime,
+    attackAnimTimer: partner.attackAnimTimer,
+    attackAnimDuration: partner.attackAnimDuration,
+    buffAnimTimer: partner.buffAnimTimer,
+    hurtFlash: partner.hurtFlash,
+    skillCooldowns: {},
+    kills: 0,
+    elitesKilled: 0,
+    bossesKilled: 0,
+    maxFloorReached: 1,
+  };
+
+  drawHero25D(ctx, proxyHero, sx, sy, time);
+
+  // Overhead Partner Nameplate & HP bar
+  const partnerSkin = getSkinById(partner.skinId, partner.heroClass);
+  const barY = partnerSkin.spriteSheet ? sy - 80 : sy - 62;
+  const bw = 38;
+  const ratio = partner.maxHp > 0 ? Math.max(0, Math.min(1, partner.hp / partner.maxHp)) : 0;
+
+  ctx.fillStyle = 'rgba(0,0,0,0.88)';
+  ctx.fillRect(sx - bw / 2 - 1, barY - 1, bw + 2, 5);
+  ctx.fillStyle = ratio > 0.5 ? '#38bdf8' : ratio > 0.25 ? '#facc15' : '#ef4444';
+  ctx.fillRect(sx - bw / 2, barY, bw * ratio, 3);
+
+  ctx.font = '700 10px "Inter", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  const label = `Lv.${partner.level} ${partner.name}`;
+  ctx.fillStyle = 'rgba(0,0,0,0.88)';
+  ctx.fillText(label, sx + 1, barY - 4);
+  ctx.fillStyle = '#e0f2fe';
+  ctx.fillText(label, sx, barY - 5);
 
   ctx.restore();
 }

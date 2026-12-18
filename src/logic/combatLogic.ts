@@ -29,6 +29,11 @@ import {
   D2_FHR_SECONDS,
   computeD2ActionTiming,
 } from './d2Clock';
+import {
+  grantPartnerXp,
+  healAndReviveAllPartners,
+  syncPartnerPositionsToHero,
+} from './partnerLogic';
 import { LogicCallbacks, SimWorld } from './types';
 
 export function addFloatingText(
@@ -227,6 +232,7 @@ export function damageMonster(
 
     spawnParticles(world, m.x, m.y, '#dc2626', 14, false);
     grantXp(world, hero, m.xpReward, callbacks);
+    grantPartnerXp(world, hero, m.xpReward, callbacks);
     dropLootFromSource(
       world,
       hero,
@@ -384,7 +390,6 @@ export function castSkillAt(
       animTime: 0,
       attackAnim: 0,
       hurtFlash: 0,
-      lifeTimer: 45,
       path: [],
       repathTimer: 0,
       stuckTimer: 0,
@@ -578,14 +583,25 @@ export function interactProp(
     hero.hp = derived.maxHp;
     hero.mana = derived.maxMana;
     hero.stamina = derived.maxStamina;
+    const healedPts = healAndReviveAllPartners(hero);
     audioFX.playPotion();
     callbacks.onOpenVendor?.('merchant');
-    callbacks.showNotice('Akara đã hồi phục toàn bộ Máu & Mana cho bạn!');
+    callbacks.showNotice(
+      healedPts > 0
+        ? 'Akara đã hồi phục toàn bộ Máu & Mana cho bạn và các Partner!'
+        : 'Akara đã hồi phục toàn bộ Máu & Mana cho bạn!'
+    );
     callbacks.syncUI();
     return;
   }
   if (prop.kind === 'npc_charsi') {
     callbacks.onOpenVendor?.('merchant');
+    return;
+  }
+  if (prop.kind === 'npc_smuggler') {
+    const healedPts = healAndReviveAllPartners(hero);
+    if (healedPts > 0) callbacks.syncUI();
+    callbacks.onOpenSmuggler?.();
     return;
   }
   if (prop.kind === 'stash_chest') {
@@ -712,6 +728,8 @@ export function enterDungeonFloor(
     m.lastX = spot.x;
     m.lastY = spot.y;
   });
+
+  syncPartnerPositionsToHero(hero, world.floor);
 
   callbacks.onFloorEntered?.(world.floor.name, world.floor.floorNumber);
   callbacks.showNotice(`Đã tiến vào ${world.floor.name}`);
