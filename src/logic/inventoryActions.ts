@@ -1,4 +1,4 @@
-import { createPotionItem, generateRandomLoot, nextUid } from '../data/items';
+import { createPotionItem, generateRandomLoot, MAX_INVENTORY_SIZE, nextUid } from '../data/items';
 import { getSkillById } from '../data/skills';
 import { audioFX } from '../engine/audio';
 import { computeDerivedStats } from '../engine/stats';
@@ -43,6 +43,41 @@ export function useBeltSlotAction(
     spawnParticles(world, hero.x, hero.y, pColor, 10);
   }
   callbacks.syncUI();
+}
+
+export function usePotionByTypeAction(
+  world: SimWorld | null,
+  hero: HeroState,
+  potionType: 'hp' | 'mana',
+  callbacks: LogicCallbacks
+): void {
+  const beltIdx = hero.belt.findIndex((b) => b && b.potionType === potionType && b.count > 0);
+  if (beltIdx !== -1) {
+    useBeltSlotAction(world, hero, beltIdx, callbacks);
+    return;
+  }
+
+  const invIdx = hero.inventory.findIndex(
+    (item) => item.category === 'potion' && item.potionType === potionType
+  );
+  if (invIdx !== -1) {
+    const derived = computeDerivedStats(hero);
+    if (potionType === 'hp') {
+      hero.hp = Math.min(derived.maxHp, hero.hp + 85);
+    } else {
+      hero.mana = Math.min(derived.maxMana, hero.mana + 75);
+    }
+    hero.inventory.splice(invIdx, 1);
+    audioFX.playPotion();
+    hero.buffAnimTimer = D2_POTION_SECONDS;
+    if (world) {
+      spawnParticles(world, hero.x, hero.y, potionType === 'hp' ? '#ef4444' : '#3b82f6', 10);
+    }
+    callbacks.syncUI();
+    return;
+  }
+
+  callbacks.showNotice(potionType === 'hp' ? 'Hết Bình Máu!' : 'Hết Bình Mana!');
 }
 
 export function allocateAttrAction(
@@ -121,7 +156,7 @@ export function unequipSlotAction(
 ): void {
   const item = hero.equipment[slot];
   if (!item) return;
-  if (hero.inventory.length >= 32) {
+  if (hero.inventory.length >= MAX_INVENTORY_SIZE) {
     callbacks.showNotice('Túi đồ đã đầy!');
     return;
   }
@@ -242,7 +277,7 @@ export function buyVendorItemAction(
   callbacks: LogicCallbacks
 ): boolean {
   const cost = item.goldValue * 2;
-  if (hero.gold < cost || hero.inventory.length >= 32) return false;
+  if (hero.gold < cost || hero.inventory.length >= MAX_INVENTORY_SIZE) return false;
   hero.gold -= cost;
   hero.inventory.push(item);
   audioFX.playGold();
@@ -264,7 +299,7 @@ export function buyPotionAction(
     hero.belt[match]!.count += 1;
   } else if (empty !== -1) {
     hero.belt[empty] = { potionType: type, count: 1 };
-  } else if (hero.inventory.length < 32) {
+  } else if (hero.inventory.length < MAX_INVENTORY_SIZE) {
     hero.inventory.push(createPotionItem(type));
   } else {
     callbacks.showNotice('Thắt lưng & túi đồ đã đầy!');
@@ -280,7 +315,7 @@ export function gambleGearAction(
   magicFind: number,
   callbacks: LogicCallbacks
 ): void {
-  if (hero.gold < 220 || hero.inventory.length >= 32) {
+  if (hero.gold < 220 || hero.inventory.length >= MAX_INVENTORY_SIZE) {
     callbacks.showNotice('Cần 220 Gold và 1 ô trống trong túi!');
     return;
   }
@@ -336,7 +371,7 @@ export function takeFromStashAction(
   uid: string,
   callbacks: LogicCallbacks
 ): void {
-  if (hero.inventory.length >= 32) return;
+  if (hero.inventory.length >= MAX_INVENTORY_SIZE) return;
   const idx = hero.stash.findIndex((i) => i.uid === uid);
   if (idx === -1) return;
   const [itm] = hero.stash.splice(idx, 1);

@@ -57,7 +57,7 @@ export const D2_HERO_CYCLE_SPEC: Record<HeroActionState, D2SpriteCycleSpec> = {
   dead: { frames: 1, fps: 1 },
 };
 
-/** Bảng số frame & nhịp FPS chuẩn cho từng trạng thái khóa của Pet / Mộc Linh */
+/** Bảng số frame & nhịp FPS chuẩn cho từng trạng thái khóa của Pet / Xương Triệu Hồi */
 export const D2_PET_CYCLE_SPEC: Record<PetActionState, D2SpriteCycleSpec> = {
   follow: { frames: 8, fps: 12 },
   chase: { frames: 8, fps: 20 },

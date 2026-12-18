@@ -134,9 +134,9 @@ export const SKILLS: SkillDefinition[] = [
   {
     id: 'pal_wood_spirit',
     heroClass: 'paladin',
-    name: 'Mộc Linh Triệu Hồi (Wood Spirit)',
+    name: 'Xương Triệu Hồi (Skeleton)',
     branch: 'Hệ Mộc',
-    description: 'Truyền sinh khí Hệ Mộc triệu hồi Mộc Linh Chiến Binh cầm kiếm chiến đấu bên cạnh Nhân vật chính.',
+    description: 'Triệu hồi Chiến Binh Xương cầm kiếm chiến đấu bên cạnh Nhân vật chính.',
     type: 'summon',
     element: 'wood',
     manaCost: 12,
@@ -257,9 +257,9 @@ export const SKILLS: SkillDefinition[] = [
   {
     id: 'nec_raise_skeleton',
     heroClass: 'necromancer',
-    name: 'Mộc Linh Triệu Hồi (Skeleton)',
+    name: 'Xương Triệu Hồi (Skeleton)',
     branch: 'Hệ Mộc',
-    description: 'Truyền sinh khí Hệ Mộc triệu hồi Chiến Binh Xương chiến đấu bên cạnh bạn.',
+    description: 'Triệu hồi Chiến Binh Xương cầm kiếm chiến đấu bên cạnh bạn.',
     type: 'summon',
     element: 'wood',
     manaCost: 14,

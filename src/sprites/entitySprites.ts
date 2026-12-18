@@ -366,16 +366,16 @@ export function drawMinion25D(
   const bob = Math.sin(petCycle.smoothProgress * Math.PI * 2) * (isChasing ? 2.2 : 1.4);
   const flip = min.dir === 1 || min.dir === 2 || min.dir === 3 ? -1 : 1;
 
-  // Hệ Mộc friendly spirit aura ring & rotating leaf motes
-  ctx.fillStyle = isAttacking ? 'rgba(250, 204, 21, 0.14)' : 'rgba(74, 222, 128, 0.14)';
+  // Xương Triệu Hồi friendly spectral bone aura ring & orbiting bone sparks
+  ctx.fillStyle = isAttacking ? 'rgba(250, 204, 21, 0.14)' : 'rgba(203, 213, 225, 0.14)';
   ctx.beginPath();
   ctx.ellipse(sx, sy + 1, 17, 8.5, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = isAttacking ? 'rgba(250, 204, 21, 0.82)' : 'rgba(74, 222, 128, 0.68)';
+  ctx.strokeStyle = isAttacking ? 'rgba(250, 204, 21, 0.85)' : 'rgba(203, 213, 225, 0.72)';
   ctx.lineWidth = 1.6;
   ctx.stroke();
 
-  ctx.fillStyle = '#86efac';
+  ctx.fillStyle = '#e2e8f0';
   for (let i = 0; i < 2; i++) {
     const a = min.animTime * 3.5 + i * Math.PI;
     ctx.beginPath();
@@ -412,9 +412,9 @@ export function drawMinion25D(
     if (isAttacking) {
       const startAng = -Math.PI * 0.38 + atkProg * 0.55;
       const endAng = Math.PI * 0.32 + atkProg * 0.55;
-      ctx.strokeStyle = '#4ade80';
+      ctx.strokeStyle = '#e2e8f0';
       ctx.lineWidth = 4.2;
-      ctx.shadowColor = '#4ade80';
+      ctx.shadowColor = '#cbd5e1';
       ctx.shadowBlur = 12;
       ctx.beginPath();
       ctx.arc(10, -30, 18, startAng, endAng);

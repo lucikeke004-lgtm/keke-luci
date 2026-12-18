@@ -1,7 +1,13 @@
 import { ELEMENT_MAP } from '../data/elements';
-import { nextUid } from '../data/items';
+import { MAX_INVENTORY_SIZE, nextUid } from '../data/items';
 import { getSkillById } from '../data/skills';
-import { findPathAStar, isTileWalkable, updateVisibility } from '../engine/dungeon';
+import {
+  findPathAStar,
+  findWalkableSpotNear,
+  hasClearLineOfSight,
+  isTileWalkable,
+  updateVisibility,
+} from '../engine/dungeon';
 import { screenToWorld, vectorToDir8 } from '../engine/isoMath';
 import { computeDerivedStats } from '../engine/stats';
 import { ActivePanel, DerivedStats, HeroState, MinionEntity, MonsterEntity } from '../types/game';
@@ -250,7 +256,7 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
           (b) => !b || b.count === 0 || (b.potionType === g.item!.potionType && b.count < 8)
         )
       ) &&
-      hero.inventory.length >= 32;
+      hero.inventory.length >= MAX_INVENTORY_SIZE;
     if (isBagFull) continue;
 
     const dx = hero.x - g.x;
@@ -298,7 +304,7 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
     }
   }
 
-  // Minion AI
+  // Minion AI (Xương Triệu Hồi): LOS targeting + A* pathing + wall-sliding + leash & unstick
   for (let i = world.minions.length - 1; i >= 0; i--) {
     const min = world.minions[i];
     min.lifeTimer -= dt;
@@ -306,54 +312,211 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
     if (min.attackTimer > 0) min.attackTimer -= dt;
     if (min.attackAnim > 0) min.attackAnim = Math.max(0, min.attackAnim - dt);
     if (min.hurtFlash > 0) min.hurtFlash = Math.max(0, min.hurtFlash - dt);
+    if ((min.repathTimer ?? 0) > 0) min.repathTimer = Math.max(0, (min.repathTimer ?? 0) - dt);
     if (min.lifeTimer <= 0 || min.hp <= 0) {
       world.minions.splice(i, 1);
       continue;
     }
 
+    // 1. Safety: if minion ever ended up on a non-walkable tile, snap out cleanly
+    if (!isTileWalkable(world.floor, min.x, min.y)) {
+      const safe = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.5, 1.5);
+      min.x = safe.x;
+      min.y = safe.y;
+      min.path = [];
+      min.stuckTimer = 0;
+    }
+
+    // 2. Hero Leash / Catch-up Teleport when hero moves far away
+    const heroDx = hero.x - min.x;
+    const heroDy = hero.y - min.y;
+    const distHero = Math.hypot(heroDx, heroDy);
+    if (distHero > 12.5) {
+      const spot = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.55, 1.45);
+      min.x = spot.x;
+      min.y = spot.y;
+      min.path = [];
+      min.stuckTimer = 0;
+      min.lastX = spot.x;
+      min.lastY = spot.y;
+      spawnParticles(world, spot.x, spot.y, '#cbd5e1', 6);
+      min.state = resolvePetActionState(min, false, false);
+      continue;
+    }
+
+    // 3. Target acquisition: prefer visible LOS monsters nearby, avoid chasing enemies across closed rooms
     let nearest: MonsterEntity | null = null;
-    let bestD = 8.5;
-    for (const m of world.monsters) {
-      if (m.dead) continue;
-      const d = Math.hypot(m.x - min.x, m.y - min.y);
-      if (d < bestD) {
-        bestD = d;
-        nearest = m;
+    let bestScore = Infinity;
+    let bestDist = 0;
+    if (distHero <= 10.5) {
+      for (const m of world.monsters) {
+        if (m.dead) continue;
+        const d = Math.hypot(m.x - min.x, m.y - min.y);
+        if (d > 8.8) continue;
+        const mHeroDist = Math.hypot(m.x - hero.x, m.y - hero.y);
+        if (mHeroDist > 11.5) continue;
+
+        const los = hasClearLineOfSight(world.floor, min.x, min.y, m.x, m.y, 0.16);
+        // Only pursue blocked-LOS targets if close enough to path around a nearby corner
+        if (!los && d > 5.8) continue;
+        const score = los ? d : d + 4.5;
+        if (score < bestScore) {
+          bestScore = score;
+          bestDist = d;
+          nearest = m;
+        }
       }
     }
 
+    let goalX = hero.x;
+    let goalY = hero.y;
+    let moveSpeed = 4.6;
+    let shouldMove = false;
+    let hasTarget = false;
+    let inMeleeRange = false;
+
     if (nearest) {
+      hasTarget = true;
       const dx = nearest.x - min.x;
       const dy = nearest.y - min.y;
       min.dir = vectorToDir8(dx, dy);
-      if (bestD <= 1.4) {
+      if (bestDist <= 1.45) {
+        inMeleeRange = true;
+        min.path = [];
+        min.stuckTimer = 0;
         if (min.attackTimer <= 0) {
           min.attackTimer = D2_MINION_COOLDOWN_SECONDS;
           min.attackAnim = D2_MINION_ATK_SECONDS;
           damageMonster(world, hero, nearest, min.dmg, 'physical', false, callbacks);
         }
       } else {
-        const nx = min.x + (dx / bestD) * 4.0 * dt;
-        const ny = min.y + (dy / bestD) * 4.0 * dt;
-        if (isTileWalkable(world.floor, nx, ny)) {
-          min.x = nx;
-          min.y = ny;
-        }
+        goalX = nearest.x;
+        goalY = nearest.y;
+        moveSpeed = 4.35;
+        shouldMove = true;
       }
-      min.state = resolvePetActionState(min, true, bestD <= 1.4);
+    } else if (distHero > 2.2) {
+      min.dir = vectorToDir8(heroDx, heroDy);
+      goalX = hero.x;
+      goalY = hero.y;
+      moveSpeed = distHero > 5.5 ? 5.6 : 4.6;
+      shouldMove = true;
     } else {
-      const hd = Math.hypot(hero.x - min.x, hero.y - min.y);
-      if (hd > 2.4) {
-        min.dir = vectorToDir8(hero.x - min.x, hero.y - min.y);
-        const nx = min.x + ((hero.x - min.x) / hd) * 4.4 * dt;
-        const ny = min.y + ((hero.y - min.y) / hd) * 4.4 * dt;
+      min.path = [];
+      min.stuckTimer = 0;
+    }
+
+    if (shouldMove) {
+      const step = moveSpeed * dt;
+      let moveTargetX = goalX;
+      let moveTargetY = goalY;
+
+      // Clear line of sight -> direct steering without corner snag
+      if (hasClearLineOfSight(world.floor, min.x, min.y, goalX, goalY, 0.22)) {
+        min.path = [];
+      } else {
+        // Recompute A* path cleanly when blocked by a wall, pillar, or corner
+        const needsPath = !min.path || min.path.length === 0 || (min.repathTimer ?? 0) <= 0;
+        if (needsPath) {
+          min.path = findPathAStar(world.floor, min.x, min.y, goalX, goalY);
+          min.repathTimer = 0.28 + (i % 3) * 0.06;
+        }
+        if (min.path && min.path.length > 0) {
+          // Consume close waypoints
+          while (
+            min.path.length > 1 &&
+            Math.hypot(min.path[0].x - min.x, min.path[0].y - min.y) <= Math.max(0.28, step * 1.1)
+          ) {
+            min.path.shift();
+          }
+          moveTargetX = min.path[0].x;
+          moveTargetY = min.path[0].y;
+        }
+      }
+
+      const mdx = moveTargetX - min.x;
+      const mdy = moveTargetY - min.y;
+      const mDist = Math.hypot(mdx, mdy);
+
+      if (mDist > 0.01) {
+        min.dir = vectorToDir8(mdx, mdy);
+        const ux = mdx / mDist;
+        const uy = mdy / mDist;
+        const moveStep = Math.min(step, mDist);
+        const nx = min.x + ux * moveStep;
+        const ny = min.y + uy * moveStep;
+
         if (isTileWalkable(world.floor, nx, ny)) {
           min.x = nx;
           min.y = ny;
+        } else if (isTileWalkable(world.floor, nx, min.y) && Math.abs(ux) > 0.15) {
+          min.x = nx;
+        } else if (isTileWalkable(world.floor, min.x, ny) && Math.abs(uy) > 0.15) {
+          min.y = ny;
+        } else {
+          // Slight angular slide (±38°) to clear tile corners smoothly
+          const baseAng = Math.atan2(uy, ux);
+          let slid = false;
+          for (const offset of [0.66, -0.66, 1.15, -1.15]) {
+            const sx = min.x + Math.cos(baseAng + offset) * moveStep;
+            const sy = min.y + Math.sin(baseAng + offset) * moveStep;
+            if (isTileWalkable(world.floor, sx, sy)) {
+              min.x = sx;
+              min.y = sy;
+              slid = true;
+              break;
+            }
+          }
+          if (!slid) {
+            min.path = findPathAStar(world.floor, min.x, min.y, goalX, goalY);
+            min.repathTimer = 0.25;
+          }
         }
       }
-      min.state = resolvePetActionState(min, false, false);
+
+      // Stuck detector: if intending to move but progress stalls, repath then warp near hero
+      const prevX = min.lastX ?? min.x;
+      const prevY = min.lastY ?? min.y;
+      const progressed = Math.hypot(min.x - prevX, min.y - prevY);
+      if (progressed < step * 0.18) {
+        min.stuckTimer = (min.stuckTimer ?? 0) + dt;
+        if (min.stuckTimer > 0.32 && (min.repathTimer ?? 0) <= 0.1) {
+          min.path = findPathAStar(world.floor, min.x, min.y, goalX, goalY);
+          min.repathTimer = 0.22;
+        }
+        if (min.stuckTimer > 0.9) {
+          const spot = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.55, 1.45);
+          min.x = spot.x;
+          min.y = spot.y;
+          min.path = [];
+          min.stuckTimer = 0;
+          spawnParticles(world, spot.x, spot.y, '#cbd5e1', 5);
+        }
+      } else {
+        min.stuckTimer = 0;
+      }
+      min.lastX = min.x;
+      min.lastY = min.y;
     }
+
+    // Gentle walkable squad separation so multiple skeletons don't stack on 1 pixel
+    for (let j = i - 1; j >= 0; j--) {
+      const other = world.minions[j];
+      const sdx = min.x - other.x;
+      const sdy = min.y - other.y;
+      const sDist = Math.hypot(sdx, sdy);
+      if (sDist > 0.001 && sDist < 0.55) {
+        const push = (0.55 - sDist) * 0.35;
+        const px = min.x + (sdx / sDist) * push;
+        const py = min.y + (sdy / sDist) * push;
+        if (isTileWalkable(world.floor, px, py)) {
+          min.x = px;
+          min.y = py;
+        }
+      }
+    }
+
+    min.state = resolvePetActionState(min, hasTarget, inMeleeRange);
   }
 
   // Monster AI

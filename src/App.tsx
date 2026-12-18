@@ -7,7 +7,6 @@ import { MobileControls } from './components/MobileControls';
 import { SkillTreePanel } from './components/SkillTreePanel';
 import { TitleScreen } from './components/TitleScreen';
 import { VendorModal } from './components/VendorModal';
-import { CharacterSkin, getSkinById } from './data/characterSkins';
 import { getClassSkills } from './data/skills';
 import { audioFX } from './engine/audio';
 import { startDiablo2CanvasLoop } from './engine/d2Loop';
@@ -41,6 +40,7 @@ import {
   upgradeSkillAction,
   useBeltSlotAction,
   useConsumableAction,
+  usePotionByTypeAction,
 } from './logic/inventoryActions';
 import { LogicCallbacks, SimWorld } from './logic/types';
 import {
@@ -285,6 +285,13 @@ export default function App() {
   const handleUseBeltSlot = useCallback(
     (idx: number) => {
       useBeltSlotAction(worldRef.current, heroRef.current, idx, logicCallbacks);
+    },
+    [logicCallbacks]
+  );
+
+  const handleUsePotionType = useCallback(
+    (potionType: 'hp' | 'mana') => {
+      usePotionByTypeAction(worldRef.current, heroRef.current, potionType, logicCallbacks);
     },
     [logicCallbacks]
   );
@@ -701,6 +708,7 @@ export default function App() {
           statusBanner={statusBanner}
           onTogglePanel={setActivePanel}
           onUseBeltSlot={handleUseBeltSlot}
+          onUsePotionType={handleUsePotionType}
           onSelectLeftSkill={(id) => {
             heroRef.current.leftSkillId = id;
             syncUIToHero();
@@ -737,20 +745,6 @@ export default function App() {
           onAllocateAttr={(attr: keyof HeroAttributes) =>
             allocateAttrAction(heroRef.current, attr, logicCallbacks)
           }
-          onChangeSkin={(skinId) => {
-            const chosen: CharacterSkin = getSkinById(skinId, heroRef.current.heroClass);
-            heroRef.current.skinId = chosen.id;
-            heroRef.current.customPortraitUrl = undefined;
-            showNotice(`Đã cập nhật mẫu nhân vật: ${chosen.name}`);
-            syncUIToHero();
-            saveHero();
-          }}
-          onUploadPortrait={(dataUrl) => {
-            heroRef.current.customPortraitUrl = dataUrl;
-            showNotice('Đã cập nhật ảnh đại diện nhân vật!');
-            syncUIToHero();
-            saveHero();
-          }}
           onClose={() => setActivePanel('none')}
         />
       )}

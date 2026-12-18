@@ -14,6 +14,8 @@ import {
   HelmVisual,
 } from '../types/game';
 
+export const MAX_INVENTORY_SIZE = 200;
+
 let uidSeq = 1;
 export function nextUid(prefix = 'itm'): string {
   uidSeq += 1;

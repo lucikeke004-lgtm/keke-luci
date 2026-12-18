@@ -11,7 +11,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { getRarityColor, getRarityLabel } from '../data/items';
+import { getRarityColor, getRarityLabel, MAX_INVENTORY_SIZE } from '../data/items';
 import { DerivedStats, EquipSlot, GameItem, HeroState } from '../types/game';
 import { EmptySlotSilhouette, GameItemIcon, PaperdollSilhouetteBackdrop } from './ItemArtwork';
 
@@ -81,8 +81,9 @@ export const InventoryPanel: React.FC<InventoryPanelProps> = ({
     });
   }, [bagFilter, hero.inventory]);
 
-  // Show 12 cells (4x3) cleanly matching the paperdoll height; expands in rows of 4 if > 12 items
-  const totalBagCells = Math.max(12, Math.ceil(filteredItems.length / 4) * 4);
+  // Show all 200 bag slots in 'all' view (internal scroll inside fixed 4-col pane), or multiples of 4 for filtered views
+  const totalBagCells =
+    bagFilter === 'all' ? MAX_INVENTORY_SIZE : Math.max(12, Math.ceil(filteredItems.length / 4) * 4);
 
   const handleBackpackClick = (item: GameItem, e: React.MouseEvent<HTMLButtonElement>) => {
     if (pendingSocketable) {
@@ -490,7 +491,7 @@ export const InventoryPanel: React.FC<InventoryPanelProps> = ({
                   <ChevronsUp className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </button>
                 <span className="font-mono-num text-[10px] sm:text-[11px] text-[#8ea0bf]">
-                  {hero.inventory.length}/32 ô
+                  {hero.inventory.length}/{MAX_INVENTORY_SIZE} ô
                 </span>
               </div>
 

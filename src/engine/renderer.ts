@@ -344,8 +344,8 @@ export function renderIsometricWorld(input: RenderFrameInput): LootHitbox[] {
   const compactScreen = width < 520;
   ctx.save();
   ctx.font = compactScreen
-    ? '600 10px "Plus Jakarta Sans", sans-serif'
-    : '600 11px "Plus Jakarta Sans", sans-serif';
+    ? '600 10px "Inter", system-ui, sans-serif'
+    : '600 11px "Inter", system-ui, sans-serif';
   ctx.textBaseline = 'middle';
   for (const g of loot) {
     const tx = Math.floor(g.x);
@@ -402,11 +402,11 @@ export function renderIsometricWorld(input: RenderFrameInput): LootHitbox[] {
     ctx.scale(popScale, popScale);
     ctx.font = ft.isCrit
       ? compactScreen
-        ? '800 13px "Cinzel", serif'
-        : '800 15px "Cinzel", serif'
+        ? '800 13px "Inter", system-ui, sans-serif'
+        : '800 15px "Inter", system-ui, sans-serif'
       : compactScreen
-        ? '700 11px "JetBrains Mono", monospace'
-        : '700 12px "JetBrains Mono", monospace';
+        ? '700 11px "Inter", system-ui, sans-serif'
+        : '700 12px "Inter", system-ui, sans-serif';
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.9)';
     ctx.lineWidth = 3;
     ctx.strokeText(ft.text, 0, 0);

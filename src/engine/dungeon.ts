@@ -50,6 +50,68 @@ export function isTileWalkable(floor: DungeonFloor, tx: number, ty: number): boo
   return t === 'floor' || t === 'stairs_down' || t === 'stairs_up';
 }
 
+export function hasClearLineOfSight(
+  floor: DungeonFloor,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  clearance = 0.22
+): boolean {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 0.05) return isTileWalkable(floor, x2, y2);
+
+  const steps = Math.max(2, Math.ceil(dist * 4));
+  const nx = -dy / dist;
+  const ny = dx / dist;
+
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const px = x1 + dx * t;
+    const py = y1 + dy * t;
+    if (!isTileWalkable(floor, px, py)) return false;
+    if (clearance > 0 && i < steps) {
+      if (
+        !isTileWalkable(floor, px + nx * clearance, py + ny * clearance) ||
+        !isTileWalkable(floor, px - nx * clearance, py - ny * clearance)
+      ) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+export function findWalkableSpotNear(
+  floor: DungeonFloor,
+  cx: number,
+  cy: number,
+  minDist = 0.55,
+  maxDist = 1.6
+): { x: number; y: number } {
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const ang = (attempt / 16) * Math.PI * 2 + Math.random() * 0.4;
+    const r = minDist + Math.random() * Math.max(0.1, maxDist - minDist);
+    const tx = cx + Math.cos(ang) * r;
+    const ty = cy + Math.sin(ang) * r;
+    if (isTileWalkable(floor, tx, ty) && hasClearLineOfSight(floor, cx, cy, tx, ty, 0.12)) {
+      return { x: tx, y: ty };
+    }
+  }
+  for (let r = 1; r <= 3; r++) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        const tx = Math.floor(cx) + dx + 0.5;
+        const ty = Math.floor(cy) + dy + 0.5;
+        if (isTileWalkable(floor, tx, ty)) return { x: tx, y: ty };
+      }
+    }
+  }
+  return { x: cx, y: cy };
+}
+
 export function generateTownFloor(): DungeonFloor {
   const width = 34;
   const height = 34;

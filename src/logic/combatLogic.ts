@@ -3,11 +3,13 @@ import {
   createPotionItem,
   createSocketableGameItem,
   generateRandomLoot,
+  MAX_INVENTORY_SIZE,
   nextUid,
 } from '../data/items';
 import { getSkillById } from '../data/skills';
 import { audioFX } from '../engine/audio';
 import {
+  findWalkableSpotNear,
   generateDungeonFloor,
   generateTownFloor,
   isTileWalkable,
@@ -366,12 +368,13 @@ export function castSkillAt(
     if (world.minions.length >= maxSkels) {
       world.minions.shift();
     }
+    const spawnSpot = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.55, 1.45);
     world.minions.push({
       id: nextUid('skel'),
       kind: 'skeleton',
-      name: 'Mộc Linh Chiến Binh',
-      x: hero.x + (Math.random() - 0.5) * 1.4,
-      y: hero.y + (Math.random() - 0.5) * 1.4,
+      name: 'Xương Triệu Hồi',
+      x: spawnSpot.x,
+      y: spawnSpot.y,
       dir: hero.dir,
       state: 'follow',
       hp: 90 + rank * 35 + hero.level * 12,
@@ -382,10 +385,15 @@ export function castSkillAt(
       attackAnim: 0,
       hurtFlash: 0,
       lifeTimer: 45,
+      path: [],
+      repathTimer: 0,
+      stuckTimer: 0,
+      lastX: spawnSpot.x,
+      lastY: spawnSpot.y,
     });
     hero.buffAnimTimer = D2_BUFF_SECONDS;
     audioFX.playSpell('wood');
-    spawnParticles(world, hero.x, hero.y, '#4ade80', 14);
+    spawnParticles(world, spawnSpot.x, spawnSpot.y, '#cbd5e1', 14);
     return;
   }
 
@@ -546,7 +554,7 @@ export function pickupLoot(
       }
     }
 
-    if (hero.inventory.length >= 32) {
+    if (hero.inventory.length >= MAX_INVENTORY_SIZE) {
       callbacks.showNotice('Túi đồ đã đầy!');
       return;
     }
@@ -695,9 +703,14 @@ export function enterDungeonFloor(
   const derived = computeDerivedStats(hero);
   updateVisibility(world.floor, hero.x, hero.y, derived.lightRadius);
 
-  world.minions.forEach((m, idx) => {
-    m.x = hero.x + (idx % 2 === 0 ? -0.9 : 0.9);
-    m.y = hero.y + 0.7;
+  world.minions.forEach((m) => {
+    const spot = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.55, 1.45);
+    m.x = spot.x;
+    m.y = spot.y;
+    m.path = [];
+    m.stuckTimer = 0;
+    m.lastX = spot.x;
+    m.lastY = spot.y;
   });
 
   callbacks.onFloorEntered?.(world.floor.name, world.floor.floorNumber);

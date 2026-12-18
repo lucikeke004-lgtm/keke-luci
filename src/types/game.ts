@@ -296,6 +296,11 @@ export interface MinionEntity {
   attackAnim: number;
   hurtFlash: number;
   lifeTimer: number;
+  path?: Array<{ x: number; y: number }>;
+  repathTimer?: number;
+  stuckTimer?: number;
+  lastX?: number;
+  lastY?: number;
 }
 
 export interface GroundLoot {

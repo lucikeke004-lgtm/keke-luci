@@ -315,7 +315,7 @@ export function drawFloorTileSprite(
     ctx.fill();
 
     if (isVis || floor.theme === 'town') {
-      ctx.font = '700 10px "Cinzel", serif';
+      ctx.font = '700 10px "Inter", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(0,0,0,0.85)';
       const label = isDown
@@ -655,7 +655,7 @@ export function drawWorldPropSprite(
       ctx.arc(sx, sy - 41 - breath, 7, Math.PI * 0.85, Math.PI * 2.15);
       ctx.fill();
 
-      ctx.font = '700 11px "Cinzel", serif';
+      ctx.font = '700 11px "Inter", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(0,0,0,0.85)';
       ctx.fillText(isAkara ? 'Akara' : 'Charsi', sx + 1, sy - 54);
@@ -666,7 +666,7 @@ export function drawWorldPropSprite(
   }
 
   if (hovered && prop.kind !== 'npc_akara' && prop.kind !== 'npc_charsi') {
-    ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '600 11px "Inter", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(0,0,0,0.85)';
     ctx.fillText(prop.name, sx + 1, sy - 49);
@@ -715,7 +715,7 @@ export function drawTownPortalSprite(ctx: CanvasRenderingContext2D, sx: number, 
     ctx.fill();
   }
 
-  ctx.font = '600 11px "Cinzel", serif';
+  ctx.font = '600 11px "Inter", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(0,0,0,0.85)';
   ctx.fillText('Town Portal', sx + 1, sy - 61);

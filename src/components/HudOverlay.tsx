@@ -42,6 +42,7 @@ interface HudOverlayProps {
   statusBanner: string | null;
   onTogglePanel: (panel: ActivePanel) => void;
   onUseBeltSlot: (index: number) => void;
+  onUsePotionType: (potionType: 'hp' | 'mana') => void;
   onSelectLeftSkill: (skillId: string) => void;
   onSelectRightSkill: (skillId: string) => void;
   onToggleRun: () => void;
@@ -90,6 +91,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
   statusBanner,
   onTogglePanel,
   onUseBeltSlot,
+  onUsePotionType,
   onSelectLeftSkill,
   onSelectRightSkill,
   onToggleRun,
@@ -106,6 +108,13 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
   const manaPct = Math.max(0, Math.min(100, (hero.mana / Math.max(1, derived.maxMana)) * 100));
   const stamPct = Math.max(0, Math.min(100, (hero.stamina / Math.max(1, derived.maxStamina)) * 100));
   const xpPct = Math.max(0, Math.min(100, (hero.xp / Math.max(1, hero.xpToNext)) * 100));
+
+  const hpPotionCount =
+    hero.belt.reduce((sum, s) => sum + (s?.potionType === 'hp' ? s.count : 0), 0) +
+    hero.inventory.filter((i) => i.category === 'potion' && i.potionType === 'hp').length;
+  const manaPotionCount =
+    hero.belt.reduce((sum, s) => sum + (s?.potionType === 'mana' ? s.count : 0), 0) +
+    hero.inventory.filter((i) => i.category === 'potion' && i.potionType === 'mana').length;
 
   const classSkills = getClassSkills(hero.heroClass);
   const leftSkill = getSkillById(hero.leftSkillId);
@@ -139,7 +148,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
           <button
             type="button"
             onClick={() => onTogglePanel(activePanel === 'character' ? 'none' : 'character')}
-            title="Nhấn để xem Chỉ Số & Đổi Mẫu Nhân Vật [C]"
+            title="Bảng Chỉ Số Nhân Vật [C]"
             className={`rounded border border-[#8c6838] overflow-hidden bg-[#09080a] hover:border-[#facc15] transition cursor-pointer shrink-0 ${
               isCompactHud ? 'w-7 h-7' : 'w-11 h-11'
             }`}
@@ -383,27 +392,50 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
           isCompactHud ? 'mb-1 gap-1 px-1' : 'mb-2 gap-2 px-3'
         }`}
       >
-        {/* Left Crimson Life Orb */}
+        {/* Left Crimson Life Orb (click/tap to drink HP potion) */}
         <div className="relative flex flex-col items-center shrink-0">
-          <div
-            className={`relative rounded-full border-[#5a4224] bg-[#120809] overflow-hidden shadow-[inset_0_0_14px_#000,0_4px_16px_rgba(0,0,0,0.9)] ${
+          <button
+            type="button"
+            onClick={() => onUsePotionType('hp')}
+            title={`Nhấn để dùng Bình Máu (Còn ${hpPotionCount} bình)`}
+            aria-label={`Dùng Bình Máu, còn ${hpPotionCount} bình`}
+            className={`relative rounded-full border-[#5a4224] bg-[#120809] overflow-hidden shadow-[inset_0_0_14px_#000,0_4px_16px_rgba(0,0,0,0.9)] cursor-pointer transition-transform hover:brightness-110 hover:border-[#f87171] active:scale-95 ${
               isCompactHud ? 'w-10 h-10 border-2' : 'w-24 h-24 border-4'
             }`}
           >
             <div
-              className="orb-liquid absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#6b0d0d] via-[#b91c1c] to-[#ef4444] transition-all duration-150"
+              className="orb-liquid absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#6b0d0d] via-[#b91c1c] to-[#ef4444] transition-all duration-150 pointer-events-none"
               style={{ height: `${hpPct}%` }}
             />
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.22),transparent_55%)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.22),transparent_55%)] pointer-events-none" />
             <div
-              className={`absolute inset-0 flex items-center justify-center font-mono-num font-bold text-white drop-shadow-[0_1px_2px_#000] ${
+              className={`absolute inset-0 flex items-center justify-center font-mono-num font-bold text-white drop-shadow-[0_1px_2px_#000] pointer-events-none ${
                 isCompactHud ? 'text-[9px]' : 'text-xs'
               }`}
             >
               {Math.ceil(hero.hp)}
               {!isCompactHud && <span>/{derived.maxHp}</span>}
             </div>
-          </div>
+          </button>
+          {/* HP Potion Count Badge */}
+          <span
+            className={`pointer-events-none absolute flex items-center gap-0.5 rounded-full border font-mono-num font-bold shadow-md ${
+              hpPotionCount > 0
+                ? 'border-[#ef4444] bg-[#2a0b0b]/95 text-[#fecaca]'
+                : 'border-[#4c3a23] bg-[#141010]/90 text-[#8a7d6a]'
+            } ${
+              isCompactHud
+                ? '-top-1 -right-1 px-1 py-0 text-[8px] leading-[13px]'
+                : 'bottom-0 right-0 px-1.5 py-0.5 text-[11px] leading-none'
+            }`}
+          >
+            <span
+              className={`inline-block rounded-b-full rounded-t-xs border border-white/40 ${
+                hpPotionCount > 0 ? 'bg-[#ef4444]' : 'bg-[#52463a]'
+              } ${isCompactHud ? 'w-1.5 h-2' : 'w-2 h-2.5'}`}
+            />
+            {hpPotionCount}
+          </span>
         </div>
 
         {/* Center Metallic Console */}
@@ -603,27 +635,50 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
           )}
         </div>
 
-        {/* Right Sapphire Mana Orb */}
+        {/* Right Sapphire Mana Orb (click/tap to drink Mana potion) */}
         <div className="relative flex flex-col items-center shrink-0">
-          <div
-            className={`relative rounded-full border-[#5a4224] bg-[#070a14] overflow-hidden shadow-[inset_0_0_14px_#000,0_4px_16px_rgba(0,0,0,0.9)] ${
+          <button
+            type="button"
+            onClick={() => onUsePotionType('mana')}
+            title={`Nhấn để dùng Bình Mana (Còn ${manaPotionCount} bình)`}
+            aria-label={`Dùng Bình Mana, còn ${manaPotionCount} bình`}
+            className={`relative rounded-full border-[#5a4224] bg-[#070a14] overflow-hidden shadow-[inset_0_0_14px_#000,0_4px_16px_rgba(0,0,0,0.9)] cursor-pointer transition-transform hover:brightness-110 hover:border-[#60a5fa] active:scale-95 ${
               isCompactHud ? 'w-10 h-10 border-2' : 'w-24 h-24 border-4'
             }`}
           >
             <div
-              className="orb-liquid absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1e3a8a] via-[#2563eb] to-[#60a5fa] transition-all duration-150"
+              className="orb-liquid absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1e3a8a] via-[#2563eb] to-[#60a5fa] transition-all duration-150 pointer-events-none"
               style={{ height: `${manaPct}%` }}
             />
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.24),transparent_55%)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.24),transparent_55%)] pointer-events-none" />
             <div
-              className={`absolute inset-0 flex items-center justify-center font-mono-num font-bold text-white drop-shadow-[0_1px_2px_#000] ${
+              className={`absolute inset-0 flex items-center justify-center font-mono-num font-bold text-white drop-shadow-[0_1px_2px_#000] pointer-events-none ${
                 isCompactHud ? 'text-[9px]' : 'text-xs'
               }`}
             >
               {Math.floor(hero.mana)}
               {!isCompactHud && <span>/{derived.maxMana}</span>}
             </div>
-          </div>
+          </button>
+          {/* Mana Potion Count Badge */}
+          <span
+            className={`pointer-events-none absolute flex items-center gap-0.5 rounded-full border font-mono-num font-bold shadow-md ${
+              manaPotionCount > 0
+                ? 'border-[#3b82f6] bg-[#0b1736]/95 text-[#bfdbfe]'
+                : 'border-[#4c3a23] bg-[#101218]/90 text-[#8a8f9c]'
+            } ${
+              isCompactHud
+                ? '-top-1 -left-1 px-1 py-0 text-[8px] leading-[13px]'
+                : 'bottom-0 left-0 px-1.5 py-0.5 text-[11px] leading-none'
+            }`}
+          >
+            <span
+              className={`inline-block rounded-b-full rounded-t-xs border border-white/40 ${
+                manaPotionCount > 0 ? 'bg-[#3b82f6]' : 'bg-[#424957]'
+              } ${isCompactHud ? 'w-1.5 h-2' : 'w-2 h-2.5'}`}
+            />
+            {manaPotionCount}
+          </span>
         </div>
       </div>
     </div>
