@@ -41,6 +41,50 @@ export interface SimulationStepInput {
   callbacks: LogicCallbacks;
 }
 
+function pickWallSlideStep(
+  floor: SimWorld['floor'],
+  x: number,
+  y: number,
+  ux: number,
+  uy: number,
+  step: number,
+  goalX?: number,
+  goalY?: number
+): { x: number; y: number } | null {
+  const baseAng = Math.atan2(uy, ux);
+  const magOffsets = [0.42, 0.8, 1.18, 1.5];
+  for (const mag of magOffsets) {
+    const posAng = baseAng + mag;
+    const negAng = baseAng - mag;
+    const posOk = isTileWalkable(floor, x + Math.cos(posAng) * step, y + Math.sin(posAng) * step);
+    const negOk = isTileWalkable(floor, x + Math.cos(negAng) * step, y + Math.sin(negAng) * step);
+    if (!posOk && !negOk) continue;
+
+    let chosenAng = posOk ? posAng : negAng;
+    if (posOk && negOk) {
+      const lookDist = 1.1;
+      const pxL = x + Math.cos(posAng) * lookDist;
+      const pyL = y + Math.sin(posAng) * lookDist;
+      const nxL = x + Math.cos(negAng) * lookDist;
+      const nyL = y + Math.sin(negAng) * lookDist;
+      const posClear = isTileWalkable(floor, pxL, pyL) ? 1 : 0;
+      const negClear = isTileWalkable(floor, nxL, nyL) ? 1 : 0;
+      if (posClear !== negClear) {
+        chosenAng = posClear > negClear ? posAng : negAng;
+      } else if (goalX !== undefined && goalY !== undefined) {
+        const dp = Math.hypot(goalX - pxL, goalY - pyL);
+        const dn = Math.hypot(goalX - nxL, goalY - nyL);
+        chosenAng = dp <= dn ? posAng : negAng;
+      }
+    }
+    return {
+      x: x + Math.cos(chosenAng) * step,
+      y: y + Math.sin(chosenAng) * step,
+    };
+  }
+  return null;
+}
+
 export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
   const {
     world,
@@ -75,7 +119,7 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
     hero.hp = Math.min(derived.maxHp, hero.hp + 8 * dt);
   }
 
-  // Hold Left Mouse to steer smoothly toward cursor
+  // Hold Left Mouse to steer smoothly toward cursor (with A* wall avoidance)
   if (world.mouseLeftDown && !world.shiftDown && !world.targetMonsterId && activePanel === 'none') {
     const { wx, wy } = screenToWorld(
       world.mouseScreenX,
@@ -85,8 +129,19 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
       viewportW,
       viewportH
     );
-    if (Math.hypot(wx - hero.x, wy - hero.y) > 0.35 && isTileWalkable(world.floor, wx, wy)) {
-      hero.path = [{ x: wx, y: wy }];
+    if (Math.hypot(wx - hero.x, wy - hero.y) > 0.35) {
+      const target = isTileWalkable(world.floor, wx, wy)
+        ? { x: wx, y: wy }
+        : findWalkableSpotNear(world.floor, wx, wy, 0.2, 2.2);
+      if (hasClearLineOfSight(world.floor, hero.x, hero.y, target.x, target.y, 0.2)) {
+        hero.path = [target];
+      } else {
+        const lastWp = hero.path[hero.path.length - 1];
+        if (!lastWp || Math.hypot(lastWp.x - target.x, lastWp.y - target.y) > 0.75) {
+          const path = findPathAStar(world.floor, hero.x, hero.y, target.x, target.y);
+          if (path.length > 0) hero.path = path;
+        }
+      }
     }
   }
 
@@ -117,7 +172,10 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
         hero.path = [];
         castSkillAt(world, hero, hero.leftSkillId, tm.x, tm.y, tm, callbacks);
       } else {
-        hero.path = findPathAStar(world.floor, hero.x, hero.y, tm.x, tm.y);
+        const lastWp = hero.path[hero.path.length - 1];
+        if (!lastWp || Math.hypot(lastWp.x - tm.x, lastWp.y - tm.y) > 0.75) {
+          hero.path = findPathAStar(world.floor, hero.x, hero.y, tm.x, tm.y);
+        }
       }
     }
   } else if (
@@ -164,10 +222,18 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
     }
   }
 
-  // Hero Movement: Virtual Joystick OR A* Pathfinding
+  // Safety: keep hero out of unwalkable tiles if ever clipped
+  if (!isTileWalkable(world.floor, hero.x, hero.y)) {
+    const safe = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.2, 1.8);
+    hero.x = safe.x;
+    hero.y = safe.y;
+  }
+
+  // Hero Movement: Virtual Joystick OR A* Pathfinding with smooth wall-avoidance
   const jx = joystickVec.x;
   const jy = joystickVec.y;
-  if (Math.hypot(jx, jy) > 0.05 && activePanel === 'none') {
+  const jMag = Math.hypot(jx, jy);
+  if (jMag > 0.05 && activePanel === 'none') {
     world.targetMonsterId = null;
     world.pendingLootId = null;
     world.pendingPropId = null;
@@ -182,27 +248,30 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
     }
     const baseSpeed = canRun ? 5.6 : 3.3;
     const step = baseSpeed * derived.moveSpeedMult * dt;
-    hero.dir = vectorToDir8(jx, jy);
+    const ux = jx / jMag;
+    const uy = jy / jMag;
+    hero.dir = vectorToDir8(ux, uy);
 
     const nx = hero.x + jx * step;
     const ny = hero.y + jy * step;
     if (isTileWalkable(world.floor, nx, ny)) {
       hero.x = nx;
       hero.y = ny;
-    } else if (isTileWalkable(world.floor, nx, hero.y)) {
+    } else if (isTileWalkable(world.floor, nx, hero.y) && Math.abs(ux) > 0.14) {
       hero.x = nx;
-    } else if (isTileWalkable(world.floor, hero.x, ny)) {
+    } else if (isTileWalkable(world.floor, hero.x, ny) && Math.abs(uy) > 0.14) {
       hero.y = ny;
+    } else {
+      const slid = pickWallSlideStep(world.floor, hero.x, hero.y, ux, uy, step * Math.min(1, jMag));
+      if (slid) {
+        hero.x = slid.x;
+        hero.y = slid.y;
+      }
     }
     hero.vx = jx;
     hero.vy = jy;
     updateVisibility(world.floor, hero.x, hero.y, derived.lightRadius);
   } else if (hero.path.length > 0) {
-    const nextPt = hero.path[0];
-    const dx = nextPt.x - hero.x;
-    const dy = nextPt.y - hero.y;
-    const dist = Math.hypot(dx, dy);
-
     const canRun = hero.isRunning && hero.stamina > 2;
     if (canRun && world.floor.theme !== 'town') {
       hero.stamina = Math.max(0, hero.stamina - 8.5 * dt);
@@ -214,6 +283,19 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
     const moveSpeed = baseSpeed * derived.moveSpeedMult;
     const step = moveSpeed * dt;
 
+    while (
+      hero.path.length > 1 &&
+      Math.hypot(hero.path[0].x - hero.x, hero.path[0].y - hero.y) <= Math.max(0.28, step * 1.1)
+    ) {
+      hero.path.shift();
+    }
+
+    const nextPt = hero.path[0];
+    const finalPt = hero.path[hero.path.length - 1];
+    const dx = nextPt.x - hero.x;
+    const dy = nextPt.y - hero.y;
+    const dist = Math.hypot(dx, dy);
+
     hero.dir = vectorToDir8(dx, dy);
 
     if (dist <= step) {
@@ -223,13 +305,36 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
       }
       hero.path.shift();
     } else {
-      const nx = hero.x + (dx / dist) * step;
-      const ny = hero.y + (dy / dist) * step;
+      const ux = dx / dist;
+      const uy = dy / dist;
+      const nx = hero.x + ux * step;
+      const ny = hero.y + uy * step;
       if (isTileWalkable(world.floor, nx, ny)) {
         hero.x = nx;
         hero.y = ny;
+      } else if (isTileWalkable(world.floor, nx, hero.y) && Math.abs(ux) > 0.14) {
+        hero.x = nx;
+      } else if (isTileWalkable(world.floor, hero.x, ny) && Math.abs(uy) > 0.14) {
+        hero.y = ny;
       } else {
-        hero.path = [];
+        const slid = pickWallSlideStep(
+          world.floor,
+          hero.x,
+          hero.y,
+          ux,
+          uy,
+          step,
+          finalPt.x,
+          finalPt.y
+        );
+        if (slid) {
+          hero.x = slid.x;
+          hero.y = slid.y;
+        } else {
+          // Recompute A* around wall/pillar instead of stopping dead
+          const reroute = findPathAStar(world.floor, hero.x, hero.y, finalPt.x, finalPt.y);
+          hero.path = reroute.length > 0 ? reroute : [];
+        }
       }
     }
     hero.vx = dx;
@@ -296,7 +401,18 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
   if (world.pendingStairs === 'down') {
     if (Math.hypot(world.floor.stairsDownX - hero.x, world.floor.stairsDownY - hero.y) <= 1.65) {
       world.pendingStairs = null;
-      enterDungeonFloor(world, hero, world.floor.floorNumber + 1, true, callbacks);
+      const aliveBoss =
+        world.floor.floorNumber > 0
+          ? world.monsters.find((m) => !m.dead && m.rank === 'boss')
+          : undefined;
+      if (aliveBoss) {
+        world.targetMonsterId = aliveBoss.id;
+        callbacks.showNotice(
+          `Chưa thể xuống tầng! Hãy hạ gục ${aliveBoss.name} đang trấn giữ cổng!`
+        );
+      } else {
+        enterDungeonFloor(world, hero, world.floor.floorNumber + 1, true, callbacks);
+      }
     }
   } else if (world.pendingStairs === 'up') {
     if (Math.hypot(world.floor.spawnX - hero.x, world.floor.spawnY - hero.y) <= 1.65) {
@@ -328,12 +444,12 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
       min.stuckTimer = 0;
     }
 
-    // 2. Hero Leash / Catch-up Teleport when hero moves far away
+    // 2. Hero Leash / Catch-up Teleport when hero moves away (normal radius)
     const heroDx = hero.x - min.x;
     const heroDy = hero.y - min.y;
     const distHero = Math.hypot(heroDx, heroDy);
     if (distHero > 16.0) {
-      const spot = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.55, 1.45);
+      const spot = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.6, 1.55);
       min.x = spot.x;
       min.y = spot.y;
       min.path = [];
@@ -345,7 +461,7 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
       continue;
     }
 
-    // 3. Proactive target acquisition: actively sweep monsters around the hero and minion
+    // 3. Proactive target acquisition (normal radius around hero)
     let nearest: MonsterEntity | null = null;
     let bestScore = Infinity;
     let bestDist = 0;
@@ -394,15 +510,26 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
         moveSpeed = 5.35;
         shouldMove = true;
       }
-    } else if (distHero > 2.4) {
-      min.dir = vectorToDir8(heroDx, heroDy);
-      goalX = hero.x;
-      goalY = hero.y;
-      moveSpeed = distHero > 5.5 ? 5.9 : 4.9;
-      shouldMove = true;
     } else {
-      min.path = [];
-      min.stuckTimer = 0;
+      // Continuously patrol/orbit around the hero even when the hero stands still
+      const count = Math.max(1, world.minions.length);
+      const orbitDir = i % 2 === 0 ? 1 : -1;
+      const orbitAngle = min.animTime * 0.92 * orbitDir + (i * Math.PI * 2) / count;
+      const orbitR = 1.55 + 0.45 * Math.sin(min.animTime * 0.78 + i * 1.7);
+      let px = hero.x + Math.cos(orbitAngle) * orbitR;
+      let py = hero.y + Math.sin(orbitAngle) * orbitR;
+      if (!isTileWalkable(world.floor, px, py)) {
+        const safe = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.75, 2.0);
+        px = safe.x;
+        py = safe.y;
+      }
+      goalX = px;
+      goalY = py;
+      moveSpeed = distHero > 4.5 ? 5.6 : distHero > 2.6 ? 4.4 : 2.95;
+      shouldMove = Math.hypot(goalX - min.x, goalY - min.y) > 0.16;
+      if (shouldMove) {
+        min.dir = vectorToDir8(goalX - min.x, goalY - min.y);
+      }
     }
 
     if (shouldMove) {

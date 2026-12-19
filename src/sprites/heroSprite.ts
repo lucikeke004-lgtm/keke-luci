@@ -748,7 +748,7 @@ export function drawPartner25D(
 
   ctx.font = '700 10px "Inter", system-ui, sans-serif';
   ctx.textAlign = 'center';
-  const label = `Lv.${partner.level} ${partner.name}`;
+  const label = `Cấp ${partner.level} ${partner.name}`;
   ctx.fillStyle = 'rgba(0,0,0,0.88)';
   ctx.fillText(label, sx + 1, barY - 4);
   ctx.fillStyle = '#e0f2fe';

@@ -42,7 +42,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   // Weapons
   {
     id: 'short_sword',
-    baseName: 'Short Sword',
+    baseName: 'Đoản Kiếm',
     category: 'weapon',
     minLevel: 1,
     strReq: 0,
@@ -54,7 +54,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'broad_sword',
-    baseName: 'Broad Sword',
+    baseName: 'Đại Kiếm',
     category: 'weapon',
     minLevel: 4,
     strReq: 25,
@@ -66,7 +66,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'battle_axe',
-    baseName: 'Battle Axe',
+    baseName: 'Chiến Phủ',
     category: 'weapon',
     minLevel: 5,
     strReq: 32,
@@ -78,7 +78,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'war_scepter',
-    baseName: 'War Scepter',
+    baseName: 'Quyền Trượng Chiến',
     category: 'weapon',
     minLevel: 3,
     strReq: 20,
@@ -90,7 +90,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'bone_wand',
-    baseName: 'Bone Wand',
+    baseName: 'Ma Trượng Xương',
     category: 'weapon',
     minLevel: 1,
     strReq: 0,
@@ -102,7 +102,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'grim_scythe',
-    baseName: 'Grim Scythe',
+    baseName: 'Lưỡi Hái Tử Thần',
     category: 'weapon',
     minLevel: 7,
     strReq: 34,
@@ -114,7 +114,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'archon_staff',
-    baseName: 'Archon Staff',
+    baseName: 'Pháp Trượng Cổ Đại',
     category: 'weapon',
     minLevel: 2,
     strReq: 0,
@@ -127,7 +127,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   // Offhands
   {
     id: 'buckler',
-    baseName: 'Targe Shield',
+    baseName: 'Khiên Nhỏ',
     category: 'offhand',
     minLevel: 1,
     strReq: 12,
@@ -139,7 +139,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'heraldic_shield',
-    baseName: 'Heraldic Shield',
+    baseName: 'Thánh Thuẫn',
     category: 'offhand',
     minLevel: 5,
     strReq: 28,
@@ -151,7 +151,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'eldritch_orb',
-    baseName: 'Eldritch Orb',
+    baseName: 'Linh Cầu Huyền Bí',
     category: 'offhand',
     minLevel: 2,
     strReq: 0,
@@ -163,7 +163,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'preserved_head',
-    baseName: 'Preserved Head',
+    baseName: 'Đầu Lâu Phù Chú',
     category: 'offhand',
     minLevel: 2,
     strReq: 0,
@@ -176,7 +176,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   // Helms
   {
     id: 'leather_cap',
-    baseName: 'Cap',
+    baseName: 'Mũ Vải',
     category: 'helm',
     minLevel: 1,
     strReq: 0,
@@ -188,7 +188,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'great_helm',
-    baseName: 'Great Helm',
+    baseName: 'Đại Khôi Giáp',
     category: 'helm',
     minLevel: 4,
     strReq: 24,
@@ -200,7 +200,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'crown',
-    baseName: 'War Crown',
+    baseName: 'Vương Miện Chiến',
     category: 'helm',
     minLevel: 7,
     strReq: 28,
@@ -212,7 +212,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'death_mask',
-    baseName: 'Death Mask',
+    baseName: 'Mặt Nạ Tử Thần',
     category: 'helm',
     minLevel: 6,
     strReq: 20,
@@ -225,7 +225,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   // Armor
   {
     id: 'quilted_armor',
-    baseName: 'Quilted Armor',
+    baseName: 'Áo Vải Bông',
     category: 'armor',
     minLevel: 1,
     strReq: 0,
@@ -237,7 +237,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'ring_mail',
-    baseName: 'Ring Mail',
+    baseName: 'Giáp Xích',
     category: 'armor',
     minLevel: 3,
     strReq: 22,
@@ -249,7 +249,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'archon_plate',
-    baseName: 'Archon Plate',
+    baseName: 'Chiến Giáp Cổ Đại',
     category: 'armor',
     minLevel: 7,
     strReq: 38,
@@ -261,7 +261,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'mage_robe',
-    baseName: 'Silks of Mystery',
+    baseName: 'Pháp Bào Huyền Bí',
     category: 'armor',
     minLevel: 4,
     strReq: 10,
@@ -274,7 +274,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   // Gloves, Belt, Boots, Jewelry
   {
     id: 'leather_gloves',
-    baseName: 'Heavy Gloves',
+    baseName: 'Găng Tay Da',
     category: 'gloves',
     minLevel: 1,
     strReq: 0,
@@ -284,7 +284,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'war_gauntlets',
-    baseName: 'War Gauntlets',
+    baseName: 'Hộ Uyển Chiến',
     category: 'gloves',
     minLevel: 5,
     strReq: 24,
@@ -294,7 +294,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'plated_belt',
-    baseName: 'Plated Belt',
+    baseName: 'Đai Lưng Thép',
     category: 'belt',
     minLevel: 1,
     strReq: 0,
@@ -304,7 +304,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'war_belt',
-    baseName: 'Mithril Coil',
+    baseName: 'Đai Lưng Tinh Thép',
     category: 'belt',
     minLevel: 5,
     strReq: 22,
@@ -314,7 +314,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'heavy_boots',
-    baseName: 'Heavy Boots',
+    baseName: 'Giày Chiến Nặng',
     category: 'boots',
     minLevel: 1,
     strReq: 0,
@@ -324,7 +324,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'war_boots',
-    baseName: 'War Boots',
+    baseName: 'Chiến Hài',
     category: 'boots',
     minLevel: 5,
     strReq: 22,
@@ -334,7 +334,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'gold_ring',
-    baseName: 'Ring',
+    baseName: 'Nhẫn',
     category: 'ring',
     minLevel: 1,
     strReq: 0,
@@ -344,7 +344,7 @@ export const BASE_ITEMS: BaseTemplate[] = [
   },
   {
     id: 'jade_amulet',
-    baseName: 'Amulet',
+    baseName: 'Dây Chuyền',
     category: 'amulet',
     minLevel: 2,
     strReq: 0,
@@ -365,7 +365,7 @@ interface AffixDef {
 
 const AFFIX_POOL: AffixDef[] = [
   {
-    name: 'Cruel',
+    name: 'Tàn Bạo',
     isPrefix: true,
     allowed: ['weapon'],
     stats: (t) => ({ minDmg: 4 * t, maxDmg: 9 * t }),
@@ -412,14 +412,14 @@ const AFFIX_POOL: AffixDef[] = [
     glow: 'earth',
   },
   {
-    name: 'Arcane',
+    name: 'Huyền Thuật',
     isPrefix: true,
     allowed: ['weapon', 'offhand', 'helm', 'amulet'],
     stats: (t) => ({ spellPower: 10 * t, mana: 12 * t }),
-    label: (t) => `+${10 * t}% Sức mạnh Phép, +${12 * t} Mana`,
+    label: (t) => `+${10 * t}% Sức mạnh Phép, +${12 * t} Năng lượng`,
   },
   {
-    name: 'Godly',
+    name: 'Thần Thánh',
     isPrefix: true,
     allowed: ['helm', 'armor', 'offhand', 'belt', 'boots', 'gloves'],
     stats: (t) => ({ defense: 14 * t }),
@@ -433,70 +433,70 @@ const AFFIX_POOL: AffixDef[] = [
     label: (t) => `+${8 * t}% Tất cả Kháng Ngũ Hành`,
   },
   {
-    name: 'of the Titan',
+    name: 'Cự Lực',
     isPrefix: false,
     allowed: ['weapon', 'armor', 'helm', 'gloves', 'belt', 'ring', 'amulet'],
     stats: (t) => ({ str: 3 * t }),
-    label: (t) => `+${3 * t} Sức Mạnh (Strength)`,
+    label: (t) => `+${3 * t} Sức Mạnh`,
   },
   {
-    name: 'of the Fox',
+    name: 'Linh Xảo',
     isPrefix: false,
     allowed: ['weapon', 'gloves', 'boots', 'ring', 'amulet'],
     stats: (t) => ({ dex: 3 * t, critChance: 2 * t }),
-    label: (t) => `+${3 * t} Nhanh Nhẹn (Dexterity), +${2 * t}% Chí Mạng`,
+    label: (t) => `+${3 * t} Nhanh Nhẹn, +${2 * t}% Chí Mạng`,
   },
   {
-    name: 'of the Whale',
+    name: 'Trường Thọ',
     isPrefix: false,
     allowed: ['armor', 'helm', 'belt', 'offhand', 'amulet', 'ring'],
     stats: (t) => ({ hp: 22 * t, vit: 2 * t }),
-    label: (t) => `+${22 * t} Máu Tối Đa, +${2 * t} Thể Lực (Vitality)`,
+    label: (t) => `+${22 * t} Máu Tối Đa, +${2 * t} Thể Lực`,
   },
   {
-    name: 'of Quickness',
+    name: 'Thần Tốc',
     isPrefix: false,
     allowed: ['weapon', 'gloves'],
     stats: (t) => ({ attackSpeed: 8 * t }),
     label: (t) => `+${8 * t}% Tốc Độ Đánh`,
   },
   {
-    name: 'of the Magus',
+    name: 'Pháp Sư',
     isPrefix: false,
     allowed: ['weapon', 'offhand', 'amulet', 'ring', 'helm'],
     stats: (t) => ({ castRate: 8 * t, ene: 3 * t }),
-    label: (t) => `+${8 * t}% Tốc Độ Thi Triển, +${3 * t} Năng Lượng`,
+    label: (t) => `+${8 * t}% Tốc Độ Thi Triển, +${3 * t} Trí Lực`,
   },
   {
-    name: 'of the Leech',
+    name: 'Hút Huyết',
     isPrefix: false,
     allowed: ['weapon', 'ring', 'gloves'],
     stats: (t) => ({ lifeSteal: 2 * t }),
-    label: (t) => `${2 * t}% Hút Máu (Life Steal)`,
+    label: (t) => `${2 * t}% Hút Máu`,
   },
   {
-    name: 'of the Bat',
+    name: 'Hút Hồn',
     isPrefix: false,
     allowed: ['weapon', 'ring', 'amulet', 'offhand'],
     stats: (t) => ({ manaSteal: 2 * t }),
-    label: (t) => `${2 * t}% Hút Mana (Mana Steal)`,
+    label: (t) => `${2 * t}% Hút Năng Lượng`,
   },
   {
-    name: 'of Fortune',
+    name: 'May Mắn',
     isPrefix: false,
     allowed: ['helm', 'boots', 'gloves', 'ring', 'amulet'],
     stats: (t) => ({ magicFind: 12 * t }),
-    label: (t) => `+${12 * t}% May Mắn Tìm Đồ (Magic Find)`,
+    label: (t) => `+${12 * t}% May Mắn Tìm Đồ`,
   },
   {
-    name: 'of Speed',
+    name: 'Phi Hành',
     isPrefix: false,
     allowed: ['boots'],
     stats: (t) => ({ moveSpeed: 10 * t }),
     label: (t) => `+${10 * t}% Tốc Độ Chạy`,
   },
   {
-    name: 'of Light',
+    name: 'Quang Minh',
     isPrefix: false,
     allowed: ['helm', 'amulet', 'ring', 'offhand'],
     stats: (t) => ({ lightRadius: t }),
@@ -504,8 +504,8 @@ const AFFIX_POOL: AffixDef[] = [
   },
 ];
 
-const RARE_FIRST_WORDS = ['Blood', 'Doom', 'Soul', 'Grim', 'Shadow', 'Storm', 'Bone', 'Blight', 'Rune', 'Viper', 'Demon', 'Wraith'];
-const RARE_SECOND_WORDS = ['Reaver', 'Song', 'Ward', 'Crest', 'Heart', 'Spike', 'Aegis', 'Shroud', 'Touch', 'Stride', 'Coil', 'Loop'];
+const RARE_FIRST_WORDS = ['Huyết', 'Diệt', 'Hồn', 'U Minh', 'Ảnh', 'Lôi', 'Cốt', 'Độc', 'Cổ', 'Xà', 'Ma', 'Oan'];
+const RARE_SECOND_WORDS = ['Kiếm', 'Ca', 'Hộ', 'Ấn', 'Tâm', 'Gai', 'Thuẫn', 'Bào', 'Trảo', 'Bộ', 'Hoàn', 'Giới'];
 
 export const SOCKETABLES: SocketableItem[] = [
   {
@@ -513,7 +513,7 @@ export const SOCKETABLES: SocketableItem[] = [
     name: 'Kim Tinh Ngọc',
     kind: 'gem',
     color: '#fbbf24',
-    bonusText: '+14 ST Hệ Kim · +15% Kháng Kim · +20% MF',
+    bonusText: '+14 ST Hệ Kim · +15% Kháng Kim · +20% May Mắn',
     stats: { magicFind: 20, metalDmg: 14, metalRes: 15 },
   },
   {
@@ -529,7 +529,7 @@ export const SOCKETABLES: SocketableItem[] = [
     name: 'Thủy Lam Ngọc',
     kind: 'gem',
     color: '#38bdf8',
-    bonusText: '+12 ST Hệ Thủy · +15% Kháng Thủy · +30 Mana',
+    bonusText: '+12 ST Hệ Thủy · +15% Kháng Thủy · +30 Năng Lượng',
     stats: { mana: 30, waterDmg: 12, waterRes: 15 },
   },
   {
@@ -550,24 +550,24 @@ export const SOCKETABLES: SocketableItem[] = [
   },
   {
     id: 'gem_skull',
-    name: 'Perfect Skull',
+    name: 'Đầu Lâu Hoàn Mỹ',
     kind: 'gem',
     color: '#e5e7eb',
-    bonusText: '+3% Hút Máu · +3% Hút Mana',
+    bonusText: '+3% Hút Máu · +3% Hút Năng Lượng',
     stats: { lifeSteal: 3, manaSteal: 3 },
   },
   {
     id: 'rune_tir',
-    name: 'Tir Rune',
+    name: 'Cổ Ngữ Tir',
     kind: 'rune',
     runeCode: 'TIR',
     color: '#f59e0b',
-    bonusText: '+18% Sức mạnh Phép · +20 Mana',
+    bonusText: '+18% Sức mạnh Phép · +20 Năng Lượng',
     stats: { spellPower: 18, mana: 20 },
   },
   {
     id: 'rune_shael',
-    name: 'Shael Rune',
+    name: 'Cổ Ngữ Shael',
     kind: 'rune',
     runeCode: 'SHAEL',
     color: '#f59e0b',
@@ -576,7 +576,7 @@ export const SOCKETABLES: SocketableItem[] = [
   },
   {
     id: 'rune_ber',
-    name: 'Ber Rune',
+    name: 'Cổ Ngữ Ber',
     kind: 'rune',
     runeCode: 'BER',
     color: '#fb923c',
@@ -602,19 +602,19 @@ interface UniqueBlueprint {
 export const UNIQUE_BLUEPRINTS: UniqueBlueprint[] = [
   {
     id: 'shako_crest',
-    name: 'Harlequin Crest (Shako)',
+    name: 'Mũ Harlequin Huyền Thoại',
     baseTemplateId: 'leather_cap',
     rarity: 'unique',
-    flavorText: 'Chiếc mũ vải xanh huyền thoại của Sanctuary.',
+    flavorText: 'Chiếc mũ vải xanh huyền thoại của Thánh Địa.',
     stats: { allSkills: 2, hp: 65, mana: 65, magicFind: 45, defense: 62, str: 4, dex: 4, vit: 4, ene: 4 },
-    affixLines: ['+2 Tất cả Kỹ Năng', '+65 Máu & +65 Mana', '+45% Magic Find', '+4 Tất cả Chỉ Số'],
+    affixLines: ['+2 Tất cả Kỹ Năng', '+65 Máu & +65 Năng Lượng', '+45% May Mắn Tìm Đồ', '+4 Tất cả Chỉ Số'],
     sockets: 1,
     tintColor: '#22c55e',
     glowElement: 'wood',
   },
   {
     id: 'the_oculus',
-    name: 'The Oculus',
+    name: 'Nhãn Cầu Huyền Bí',
     baseTemplateId: 'eldritch_orb',
     rarity: 'unique',
     flavorText: 'Ngọc cầu xoáy tụ dòng chảy Ngũ Hành.',
@@ -631,61 +631,61 @@ export const UNIQUE_BLUEPRINTS: UniqueBlueprint[] = [
       earthRes: 18,
       magicFind: 35,
     },
-    affixLines: ['+2 Tất cả Kỹ Năng', '+45% Sức mạnh Phép', '+25% Tốc Độ Thi Triển', '+18% Kháng Ngũ Hành', '+35% Magic Find'],
+    affixLines: ['+2 Tất cả Kỹ Năng', '+45% Sức mạnh Phép', '+25% Tốc Độ Thi Triển', '+18% Kháng Ngũ Hành', '+35% May Mắn Tìm Đồ'],
     sockets: 1,
     tintColor: '#38bdf8',
     glowElement: 'water',
   },
   {
     id: 'arm_king_leoric',
-    name: 'Arm of King Leoric',
+    name: 'Quyền Trượng Vua Leoric',
     baseTemplateId: 'bone_wand',
     rarity: 'unique',
     flavorText: 'Quyền trượng xương hệ Mộc của vị vua Tristram.',
     stats: { allSkills: 2, spellPower: 42, castRate: 20, mana: 50, woodDmg: 24 },
-    affixLines: ['+2 Tất cả Kỹ Năng', '+42% Sức mạnh Phép & Triệu Hồi', '+20% Tốc Độ Thi Triển', '+50 Mana', '+24 Sát thương Hệ Mộc'],
+    affixLines: ['+2 Tất cả Kỹ Năng', '+42% Sức mạnh Phép & Triệu Hồi', '+20% Tốc Độ Thi Triển', '+50 Năng Lượng', '+24 Sát thương Hệ Mộc'],
     sockets: 1,
     tintColor: '#cbd5e1',
     glowElement: 'wood',
   },
   {
     id: 'vampire_gaze',
-    name: 'Vampire Gaze',
+    name: 'Ánh Nhìn Huyết Quỷ',
     baseTemplateId: 'death_mask',
     rarity: 'unique',
     flavorText: 'Hút sinh khí kẻ thù bằng hàn thủy trong hầm ngục.',
     stats: { defense: 58, lifeSteal: 7, manaSteal: 6, waterDmg: 18, hp: 35 },
-    affixLines: ['7% Hút Máu', '6% Hút Mana', '+18 Sát thương Hệ Thủy', '+35 Máu Tối Đa'],
+    affixLines: ['7% Hút Máu', '6% Hút Năng Lượng', '+18 Sát thương Hệ Thủy', '+35 Máu Tối Đa'],
     sockets: 1,
     tintColor: '#6ee7b7',
     glowElement: 'water',
   },
   {
     id: 'tyraels_enigma',
-    name: 'Enigma Archon Plate',
+    name: 'Chiến Giáp Bí Ẩn Enigma',
     baseTemplateId: 'archon_plate',
     rarity: 'unique',
-    flavorText: 'Áo giáp cổ ngữ Jah-Ith-Ber vang danh thiên hạ.',
+    flavorText: 'Áo giáp cổ ngữ huyền thoại vang danh thiên hạ.',
     stats: { allSkills: 2, defense: 135, str: 14, moveSpeed: 30, magicFind: 40, hp: 60 },
-    affixLines: ['+2 Tất cả Kỹ Năng', '+14 Sức Mạnh', '+30% Tốc Độ Chạy', '+40% Magic Find', '+60 Máu'],
+    affixLines: ['+2 Tất cả Kỹ Năng', '+14 Sức Mạnh', '+30% Tốc Độ Chạy', '+40% May Mắn Tìm Đồ', '+60 Máu'],
     sockets: 2,
     tintColor: '#f59e0b',
     glowElement: 'fire',
   },
   {
     id: 'stone_of_jordan',
-    name: 'The Stone of Jordan',
+    name: 'Nhẫn Đá Jordan',
     baseTemplateId: 'gold_ring',
     rarity: 'unique',
-    flavorText: 'Chiếc nhẫn hệ Kim quý giá nhất thế giới Sanctuary.',
+    flavorText: 'Chiếc nhẫn hệ Kim quý giá nhất thế giới Thánh Địa.',
     stats: { allSkills: 1, mana: 55, spellPower: 22, metalDmg: 18 },
-    affixLines: ['+1 Tất cả Kỹ Năng', '+55 Mana Tối Đa', '+22% Sức mạnh Phép', '+18 Sát thương Hệ Kim'],
+    affixLines: ['+1 Tất cả Kỹ Năng', '+55 Năng Lượng Tối Đa', '+22% Sức mạnh Phép', '+18 Sát thương Hệ Kim'],
     sockets: 0,
     tintColor: '#facc15',
   },
   {
     id: 'herald_of_zakarum',
-    name: 'Herald of Zakarum',
+    name: 'Thánh Thuẫn Zakarum',
     baseTemplateId: 'heraldic_shield',
     rarity: 'unique',
     flavorText: 'Thánh thuẫn bảo hộ hệ Thổ của dòng hiệp sĩ ánh sáng.',
@@ -708,7 +708,7 @@ export const UNIQUE_BLUEPRINTS: UniqueBlueprint[] = [
   },
   {
     id: 'doombringer_blade',
-    name: 'Doombringer Champion Sword',
+    name: 'Đại Kiếm Diệt Thế',
     baseTemplateId: 'broad_sword',
     rarity: 'unique',
     flavorText: 'Thanh đại kiếm nhuốm hỏa ngục.',
@@ -718,26 +718,26 @@ export const UNIQUE_BLUEPRINTS: UniqueBlueprint[] = [
     tintColor: '#f87171',
     glowElement: 'fire',
   },
-  // Set Items (Immortal King tribute)
+  // Set Items (Di Sản Bất Tử)
   {
     id: 'set_immortal_helm',
-    name: "Immortal King's Will",
+    name: 'Ý Chí Vua Bất Tử',
     baseTemplateId: 'great_helm',
     rarity: 'set',
-    setName: 'Di Sản Bất Tử (Immortal Legacy)',
+    setName: 'Di Sản Bất Tử',
     flavorText: 'Bộ giáp chiến binh cổ đại.',
     stats: { defense: 48, magicFind: 32, str: 8, lightRadius: 2 },
-    affixLines: ['+8 Sức Mạnh', '+32% Magic Find', '+2 Bán Kính Ánh Sáng'],
+    affixLines: ['+8 Sức Mạnh', '+32% May Mắn Tìm Đồ', '+2 Bán Kính Ánh Sáng'],
     sockets: 2,
     tintColor: '#22c55e',
     glowElement: 'metal',
   },
   {
     id: 'set_immortal_armor',
-    name: "Immortal King's Soul Cage",
+    name: 'Linh Giáp Vua Bất Tử',
     baseTemplateId: 'ring_mail',
     rarity: 'set',
-    setName: 'Di Sản Bất Tử (Immortal Legacy)',
+    setName: 'Di Sản Bất Tử',
     flavorText: 'Giáp sắt bất hoại trước ngọn lửa địa ngục.',
     stats: { defense: 82, hp: 55, fireRes: 25, waterRes: 25, earthRes: 25 },
     affixLines: ['+55 Máu Tối Đa', '+25% Kháng Hỏa, Thủy & Thổ'],
@@ -746,10 +746,10 @@ export const UNIQUE_BLUEPRINTS: UniqueBlueprint[] = [
   },
   {
     id: 'set_immortal_boots',
-    name: "Immortal King's Pillar",
+    name: 'Chiến Hài Vua Bất Tử',
     baseTemplateId: 'war_boots',
     rarity: 'set',
-    setName: 'Di Sản Bất Tử (Immortal Legacy)',
+    setName: 'Di Sản Bất Tử',
     flavorText: 'Bước chân vững chãi xuyên qua địa ngục.',
     stats: { defense: 38, moveSpeed: 28, hp: 40, dex: 6 },
     affixLines: ['+28% Tốc Độ Chạy', '+40 Máu', '+6 Nhanh Nhẹn'],
@@ -798,33 +798,33 @@ export function createStarterGear(heroClass: HeroClass): Partial<Record<EquipSlo
 
   if (heroClass === 'paladin') {
     return {
-      weapon: makeSimple('short_sword', 'Knightly Short Sword', { minDmg: 2, maxDmg: 4 }),
-      offhand: makeSimple('buckler', 'Crusader Targe'),
-      armor: makeSimple('quilted_armor', 'Initiate Mail'),
+      weapon: makeSimple('short_sword', 'Đoản Kiếm Hiệp Sĩ', { minDmg: 2, maxDmg: 4 }),
+      offhand: makeSimple('buckler', 'Khiên Thập Tự'),
+      armor: makeSimple('quilted_armor', 'Giáp Tân Binh'),
       boots: makeSimple('heavy_boots'),
     };
   }
   if (heroClass === 'sorceress') {
     return {
-      weapon: makeSimple('archon_staff', 'Apprentice Short Staff', { mana: 15 }),
-      armor: makeSimple('mage_robe', 'Apprentice Robe'),
+      weapon: makeSimple('archon_staff', 'Pháp Trượng Học Đồ', { mana: 15 }),
+      armor: makeSimple('mage_robe', 'Áo Choàng Học Đồ'),
       boots: makeSimple('heavy_boots'),
     };
   }
   return {
-    weapon: makeSimple('bone_wand', 'Apprentice Bone Wand'),
-    offhand: makeSimple('preserved_head', 'Shrunken Skull'),
-    armor: makeSimple('quilted_armor', 'Necrolyte Shroud'),
+    weapon: makeSimple('bone_wand', 'Ma Trượng Xương Học Đồ'),
+    offhand: makeSimple('preserved_head', 'Đầu Lâu Thu Nhỏ'),
+    armor: makeSimple('quilted_armor', 'Áo Vải Vong Linh'),
     boots: makeSimple('heavy_boots'),
   };
 }
 
 export function createPotionItem(potionType: PotionType): GameItem {
   const map: Record<PotionType, { name: string; amount: number; val: number; color: string }> = {
-    hp: { name: 'Greater Healing Potion', amount: 75, val: 25, color: '#dc2626' },
-    mana: { name: 'Greater Mana Potion', amount: 65, val: 25, color: '#2563eb' },
-    rejuv: { name: 'Full Rejuvenation Potion', amount: 100, val: 65, color: '#a855f7' },
-    stamina: { name: 'Stamina Potion', amount: 100, val: 15, color: '#eab308' },
+    hp: { name: 'Bình Hồi Máu Lớn', amount: 75, val: 25, color: '#dc2626' },
+    mana: { name: 'Bình Hồi Mana Lớn', amount: 65, val: 25, color: '#2563eb' },
+    rejuv: { name: 'Bình Tái Tạo Hoàn Toàn', amount: 100, val: 65, color: '#a855f7' },
+    stamina: { name: 'Bình Thể Lực', amount: 100, val: 15, color: '#eab308' },
   };
   const info = map[potionType];
   return {
@@ -847,7 +847,7 @@ export function createPotionItem(potionType: PotionType): GameItem {
           ? `Hồi ngay ${info.amount} Mana`
           : potionType === 'rejuv'
             ? 'Hồi 100% Máu & Mana tức thì'
-            : 'Hồi đầy Thể lực chạy (Stamina)',
+            : 'Hồi đầy Thể lực chạy',
     ],
     sockets: 0,
     socketed: [],
@@ -865,7 +865,7 @@ export function createSocketableGameItem(forceId?: string): GameItem {
     uid: nextUid('sock'),
     templateId: chosen.id,
     name: chosen.name,
-    baseName: chosen.kind === 'rune' ? 'Rune Cổ Ngữ' : 'Ngọc Khảm',
+    baseName: chosen.kind === 'rune' ? 'Cổ Ngữ' : 'Ngọc Khảm',
     category: 'socketable',
     rarity: chosen.kind === 'rune' ? 'unique' : 'magic',
     levelReq: 1,
@@ -874,7 +874,7 @@ export function createSocketableGameItem(forceId?: string): GameItem {
     itemLevel: 1,
     goldValue: chosen.kind === 'rune' ? 180 : 95,
     stats: { ...chosen.stats },
-    affixLines: [chosen.bonusText, 'Nhấn để khảm vào trang bị có lỗ (Socket)'],
+    affixLines: [chosen.bonusText, 'Nhấn để khảm vào trang bị có lỗ'],
     sockets: 0,
     socketed: [],
     socketableData: chosen,
@@ -1034,14 +1034,14 @@ export function getRarityColor(rarity: ItemRarity): string {
 export function getRarityLabel(rarity: ItemRarity): string {
   switch (rarity) {
     case 'unique':
-      return 'Huyền Thoại (Unique)';
+      return 'Huyền Thoại';
     case 'set':
-      return 'Trang Bị Bộ (Set)';
+      return 'Trang Bị Bộ';
     case 'rare':
-      return 'Hiếm (Rare)';
+      return 'Hiếm';
     case 'magic':
-      return 'Ma Thuật (Magic)';
+      return 'Ma Thuật';
     default:
-      return 'Thường (Normal)';
+      return 'Thường';
   }
 }

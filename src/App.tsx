@@ -35,6 +35,7 @@ import {
   healFreeAction,
   moveToStashAction,
   sellItemAction,
+  sellItemsAction,
   socketItemAction,
   sortInventoryAction,
   takeFromStashAction,
@@ -86,7 +87,7 @@ export default function App() {
 
   // React mirror of hero state for HUD & Panels
   const [heroUI, setHeroUI] = useState<HeroState>(() =>
-    createInitialHero('paladin', 'pal_dread_knight', 'Dread Knight')
+    createInitialHero('paladin', 'pal_dread_knight', 'Kỵ Sĩ Hắc Ám')
   );
   const [floorUI, setFloorUI] = useState<{ name: string; floorNumber: number }>({
     name: 'Trại Rogue',
@@ -552,6 +553,17 @@ export default function App() {
     }
 
     if (Math.hypot(wx - world.floor.stairsDownX, wy - world.floor.stairsDownY) <= 1.25) {
+      if (world.floor.floorNumber > 0) {
+        const aliveBoss = world.monsters.find((m) => !m.dead && m.rank === 'boss');
+        if (aliveBoss) {
+          world.targetMonsterId = aliveBoss.id;
+          world.pendingStairs = null;
+          world.pendingLootId = null;
+          world.pendingPropId = null;
+          showNotice(`Chưa thể xuống tầng! Hãy hạ gục ${aliveBoss.name} đang trấn giữ cổng!`);
+          return;
+        }
+      }
       world.pendingStairs = 'down';
       world.targetMonsterId = null;
       world.pendingLootId = null;
@@ -777,18 +789,29 @@ export default function App() {
         <InventoryPanel
           hero={heroUI}
           derived={derivedUI}
+          inTown={floorUI.floorNumber === 0}
           minionsSummary={{
             skeletons: worldRef.current?.minions.filter((m) => m.kind === 'skeleton').length ?? 0,
             golems: worldRef.current?.minions.filter((m) => m.kind === 'golem').length ?? 0,
           }}
           onEquipItem={(uid) => equipItemAction(heroRef.current, uid, logicCallbacks)}
           onUnequipSlot={(slot: EquipSlot) => unequipSlotAction(heroRef.current, slot, logicCallbacks)}
+          onEquipPartnerItem={(partnerId, itemUid) =>
+            equipPartnerItemAction(heroRef.current, partnerId, itemUid, logicCallbacks)
+          }
+          onUnequipPartnerSlot={(partnerId, slot) =>
+            unequipPartnerSlotAction(heroRef.current, partnerId, slot, logicCallbacks)
+          }
+          onRevivePartner={(partnerId, free) =>
+            revivePartnerAction(heroRef.current, partnerId, free, logicCallbacks)
+          }
           onUseConsumable={(uid) => useConsumableAction(heroRef.current, uid, logicCallbacks)}
           onUseBeltSlot={handleUseBeltSlot}
           onSocketItem={(sockUid, targetUid, isEq, slot) =>
             socketItemAction(heroRef.current, sockUid, targetUid, isEq, slot, logicCallbacks)
           }
           onDropItem={(uid) => dropItemAction(worldRef.current, heroRef.current, uid, logicCallbacks)}
+          onSellItems={(uids) => sellItemsAction(heroRef.current, uids, logicCallbacks)}
           onSortInventory={() => sortInventoryAction(heroRef.current, logicCallbacks)}
           onSelectRightSkill={(id) => {
             heroRef.current.rightSkillId = id;
@@ -877,7 +900,7 @@ export default function App() {
           <div className="w-full max-w-lg max-h-[90%] overflow-y-auto rounded-md border border-[#7c5d32] bg-[#100e12] p-5 shadow-2xl">
             <div className="flex items-center justify-between border-b border-[#3a2d1d] pb-2.5 mb-3">
               <div className="flex items-center gap-2 font-diablo text-base font-bold text-[#f4da9c]">
-                <HelpCircle className="w-4 h-4" /> Điều Khiển Phong Cách Diablo II
+                <HelpCircle className="w-4 h-4" /> Hướng Dẫn Điều Khiển
               </div>
               <button
                 type="button"
@@ -890,10 +913,10 @@ export default function App() {
             <ul className="space-y-2 text-xs text-[#cbb894] leading-relaxed">
               <li><strong className="text-[#f4cf6e]">Chuột Trái (Nhấn / Giữ):</strong> Di chuyển, tấn công quái vật, mở rương, nói chuyện với Akara/Charsi, nhặt đồ rơi trên đất.</li>
               <li><strong className="text-[#f4cf6e]">Shift + Chuột Trái:</strong> Đứng yên tại chỗ tung đòn / bắn phép về hướng con trỏ.</li>
-              <li><strong className="text-[#f4cf6e]">Chuột Phải (RMB):</strong> Thi triển kỹ năng đặc biệt (Búa Thần, Cầu Lửa, Dịch Chuyển, Triệu Hồi Xương, Kích Nổ Xác...).</li>
+              <li><strong className="text-[#f4cf6e]">Chuột Phải:</strong> Thi triển kỹ năng đặc biệt (Búa Thần, Cầu Lửa, Dịch Chuyển, Triệu Hồi Xương, Kích Nổ Xác...).</li>
               <li><strong className="text-[#f4cf6e]">Phím 1 – 4:</strong> Uống bình Máu / Mana / Tái tạo / Thể lực ở thắt lưng.</li>
-              <li><strong className="text-[#f4cf6e]">Tab / Alt / T / Ctrl / A:</strong> Bản đồ Automap (Tab) · Hiện đồ rơi (Alt) · Về Trại (T) · Chạy/Đi bộ (Ctrl) · Tự Đánh (A).</li>
-              <li><strong className="text-[#f4cf6e]">Phím C / I / S / P:</strong> Chỉ số · Túi đồ &amp; Khảm Ngọc/Rune · Kỹ Năng · Partner (thuê tại Trùm Buôn Lậu - 1000g).</li>
+              <li><strong className="text-[#f4cf6e]">Tab / Alt / T / Ctrl / A:</strong> Bản đồ (Tab) · Hiện đồ rơi (Alt) · Về Trại (T) · Chạy/Đi bộ (Ctrl) · Tự Đánh (A).</li>
+              <li><strong className="text-[#f4cf6e]">Phím C / I / S / P:</strong> Chỉ số · Túi đồ &amp; Khảm Ngọc/Cổ Ngữ · Kỹ Năng · Đồng Hành (thuê tại Trùm Buôn Lậu - 1000 vàng).</li>
             </ul>
           </div>
         </div>

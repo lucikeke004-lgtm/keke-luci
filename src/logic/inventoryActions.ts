@@ -316,7 +316,7 @@ export function gambleGearAction(
   callbacks: LogicCallbacks
 ): void {
   if (hero.gold < 220 || hero.inventory.length >= MAX_INVENTORY_SIZE) {
-    callbacks.showNotice('Cần 220 Gold và 1 ô trống trong túi!');
+    callbacks.showNotice('Cần 220 vàng và 1 ô trống trong túi!');
     return;
   }
   hero.gold -= 220;
@@ -340,6 +340,36 @@ export function sellItemAction(
   const [sold] = hero.inventory.splice(idx, 1);
   hero.gold += sold.goldValue;
   audioFX.playGold();
+  callbacks.showNotice(`Đã bán ${sold.name} (+${sold.goldValue.toLocaleString()} vàng)!`);
+  callbacks.syncUI();
+  callbacks.saveHero();
+}
+
+export function sellItemsAction(
+  hero: HeroState,
+  uids: string[],
+  callbacks: LogicCallbacks
+): void {
+  if (uids.length === 0) return;
+  const idSet = new Set(uids);
+  let totalGold = 0;
+  let soldCount = 0;
+  const remaining: typeof hero.inventory = [];
+  for (const item of hero.inventory) {
+    if (idSet.has(item.uid)) {
+      totalGold += item.goldValue;
+      soldCount += 1;
+    } else {
+      remaining.push(item);
+    }
+  }
+  if (soldCount === 0) return;
+  hero.inventory = remaining;
+  hero.gold += totalGold;
+  audioFX.playGold();
+  callbacks.showNotice(
+    `Đã bán ${soldCount} vật phẩm, nhận +${totalGold.toLocaleString()} vàng!`
+  );
   callbacks.syncUI();
   callbacks.saveHero();
 }

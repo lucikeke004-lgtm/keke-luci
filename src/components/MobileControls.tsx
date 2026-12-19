@@ -135,7 +135,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
             <span style={{ color: rightSkill.color }}>{renderSkillIcon(rightSkill.iconKey, 'w-4 h-4')}</span>
           )}
           <span className="text-[7px] text-[#dbeafe] font-semibold mt-0.5 max-w-[34px] truncate leading-none">
-            {rightSkill?.name.split(' (')[0] ?? 'Skill'}
+            {rightSkill?.name.split(' (')[0] ?? 'Kỹ năng'}
           </span>
           {rightCd > 0 && (
             <div className="absolute inset-0 rounded-full bg-black/75 flex items-center justify-center font-mono-num text-[10px] font-bold text-[#ffe596]">

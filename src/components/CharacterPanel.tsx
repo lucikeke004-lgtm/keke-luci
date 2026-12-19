@@ -54,7 +54,7 @@ export const CharacterPanel: React.FC<CharacterPanelProps> = ({
                   {hero.name}
                 </h2>
                 <span className="text-[10px] sm:text-xs text-[#b8924a] shrink-0">
-                  · {meta.title} Lv.{hero.level}
+                  · {meta.title} Cấp {hero.level}
                 </span>
               </div>
               <div className="text-[10px] sm:text-xs text-[#9e927a] mt-0.5 truncate">
@@ -153,8 +153,8 @@ export const CharacterPanel: React.FC<CharacterPanelProps> = ({
               value={`+${derived.spellPowerPct}%`}
               valueClass="text-[#60a5fa]"
             />
-            <StatRow label="Chính xác (AR)" value={`${derived.attackRating}`} />
-            <StatRow label="Phòng thủ (DEF)" value={`${derived.defense}`} />
+            <StatRow label="Chính xác" value={`${derived.attackRating}`} />
+            <StatRow label="Phòng thủ" value={`${derived.defense}`} />
             <StatRow
               label="Chí mạng / Đỡ"
               value={`${derived.critChance}% / ${derived.blockChance}%`}
@@ -164,11 +164,11 @@ export const CharacterPanel: React.FC<CharacterPanelProps> = ({
               value={`${derived.lifeSteal}% / ${derived.manaSteal}%`}
             />
             <StatRow
-              label="Tốc Đánh / Cast"
+              label="Tốc Đánh / Thi Triển"
               value={`+${derived.attackSpeedPct}% / +${derived.castRatePct}%`}
             />
             <StatRow
-              label="Chạy / Magic Find"
+              label="Chạy / May Mắn"
               value={`${Math.round(derived.moveSpeedMult * 100)}% / +${derived.magicFind}%`}
               valueClass="text-[#facc15]"
             />

@@ -1,5 +1,6 @@
 import React from 'react';
-import { EquipSlot, GameItem, PotionType } from '../types/game';
+import itemsAtlasUrl from '../assets/images/items_atlas.png';
+import { EquipSlot, GameItem } from '../types/game';
 
 /**
  * Custom empty slot silhouettes matching the dark-navy etched paperdoll style
@@ -166,188 +167,138 @@ export const EmptySlotSilhouette: React.FC<{
   }
 };
 
+const ATLAS_COLS = 16;
+const ATLAS_ROWS = 6;
+
+interface AtlasSlot {
+  row: number;
+  col: number;
+  filter?: string;
+}
+
+function hashString(str: string): number {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) {
+    h = (h * 31 + str.charCodeAt(i)) | 0;
+  }
+  return Math.abs(h);
+}
+
+function resolveItemAtlasSlot(item: GameItem): AtlasSlot {
+  const tpl = item.templateId || '';
+
+  if (item.category === 'potion') {
+    if (item.potionType === 'mana') return { row: 3, col: 1 };
+    if (item.potionType === 'rejuv') return { row: 3, col: 2 };
+    if (item.potionType === 'stamina') {
+      return { row: 3, col: 0, filter: 'hue-rotate(48deg) saturate(1.25) brightness(1.08)' };
+    }
+    return { row: 3, col: 0 };
+  }
+
+  if (item.category === 'socketable') {
+    const sid = item.socketableData?.id || tpl;
+    if (sid === 'gem_fire') return { row: 4, col: 0 };
+    if (sid === 'gem_water') return { row: 4, col: 1 };
+    if (sid === 'gem_wood') return { row: 4, col: 2 };
+    if (sid === 'gem_metal') return { row: 4, col: 3 };
+    if (sid === 'gem_earth') return { row: 4, col: 4 };
+    if (sid === 'gem_skull') return { row: 4, col: 6 };
+    if (sid === 'rune_tir') return { row: 4, col: 8 };
+    if (sid === 'rune_ber') return { row: 4, col: 9 };
+    if (sid === 'rune_shael') return { row: 4, col: 10 };
+    if (item.socketableData?.kind === 'rune') {
+      return { row: 4, col: 8 + (hashString(sid || item.uid) % 8) };
+    }
+    return { row: 4, col: hashString(sid || item.uid) % 6 };
+  }
+
+  if (item.category === 'weapon') {
+    if (tpl === 'broad_sword' || tpl === 'doombringer_blade') return { row: 0, col: 0 };
+    if (tpl === 'short_sword') return { row: 0, col: 1 };
+    if (tpl === 'battle_axe') return { row: 0, col: 2 };
+    if (tpl === 'war_scepter') return { row: 0, col: 3 };
+    if (tpl === 'archon_staff') return { row: 0, col: 5 };
+    if (tpl === 'bone_wand' || tpl === 'arm_king_leoric') return { row: 0, col: 6 };
+    if (tpl === 'grim_scythe') return { row: 0, col: 7 };
+    if (item.weaponVisual === 'staff') return { row: 0, col: 5 };
+    if (item.weaponVisual === 'wand') return { row: 0, col: 6 };
+    if (item.weaponVisual === 'axe') return { row: 0, col: 2 };
+    if (item.weaponVisual === 'scythe') return { row: 0, col: 7 };
+    if (item.weaponVisual === 'mace') return { row: 0, col: 3 };
+    return { row: 0, col: 0 };
+  }
+
+  if (item.category === 'offhand') {
+    if (tpl === 'buckler') return { row: 1, col: 5 };
+    if (tpl === 'heraldic_shield' || tpl === 'herald_of_zakarum') return { row: 1, col: 4 };
+    if (tpl === 'eldritch_orb' || tpl === 'the_oculus' || item.offhandVisual === 'orb') {
+      return { row: 5, col: 5 };
+    }
+    if (tpl === 'preserved_head' || item.offhandVisual === 'head') return { row: 5, col: 6 };
+    return { row: 1, col: 4 };
+  }
+
+  if (item.category === 'helm') {
+    if (tpl === 'great_helm' || tpl === 'set_immortal_helm' || tpl === 'crown') {
+      return { row: 1, col: 1 };
+    }
+    if (tpl === 'death_mask' || tpl === 'vampire_gaze' || tpl === 'shako_crest') {
+      return { row: 1, col: 0 };
+    }
+    return { row: 1, col: hashString(tpl || item.uid) % 2 };
+  }
+
+  if (item.category === 'armor') {
+    if (
+      tpl === 'archon_plate' ||
+      tpl === 'tyraels_enigma' ||
+      tpl === 'set_immortal_armor'
+    ) {
+      return { row: 1, col: 2 };
+    }
+    return { row: 1, col: 3 };
+  }
+
+  if (item.category === 'gloves') return { row: 1, col: 6 };
+  if (item.category === 'boots') return { row: 1, col: 7 };
+  if (item.category === 'belt') return { row: 1, col: 8 };
+
+  if (item.category === 'amulet') {
+    if (tpl === 'jade_amulet') return { row: 2, col: 4 };
+    const options = [2, 3, 4, 5];
+    return { row: 2, col: options[hashString(tpl || item.uid) % options.length] };
+  }
+
+  // Ring
+  if (tpl === 'stone_of_jordan') return { row: 2, col: 1 };
+  const ringCols = [0, 1, 6];
+  return { row: 2, col: ringCols[hashString(tpl || item.uid) % ringCols.length] };
+}
+
 /**
- * Crisp painted vector illustration for equipped/backpack items
+ * Hand-painted item artwork rendered from the packed transparent sprite atlas
  */
 export const GameItemIcon: React.FC<{ item: GameItem; className?: string }> = ({
   item,
   className = 'w-8 h-8',
 }) => {
-  const tint = item.tintColor || '#cbd5e1';
+  const { row, col, filter } = resolveItemAtlasSlot(item);
+  const posX = (col / (ATLAS_COLS - 1)) * 100;
+  const posY = (row / (ATLAS_ROWS - 1)) * 100;
 
-  if (item.category === 'potion') {
-    const potColors: Record<PotionType, { liquid: string; rim: string }> = {
-      hp: { liquid: '#dc2626', rim: '#fca5a5' },
-      mana: { liquid: '#2563eb', rim: '#93c5fd' },
-      rejuv: { liquid: '#9333ea', rim: '#e9d5ff' },
-      stamina: { liquid: '#ca8a04', rim: '#fef08a' },
-    };
-    const c = potColors[item.potionType ?? 'hp'];
-    return (
-      <svg viewBox="0 0 36 36" className={className} fill="none">
-        <rect x="14" y="4" width="8" height="4" rx="1" fill="#8b6943" stroke="#e6d2a2" strokeWidth="1.1" />
-        <path d="M15 8h6v4l6 6.5a8.5 8.5 0 0 1-9 13.5 8.5 8.5 0 0 1-9-13.5L15 12V8z" fill="#172338" stroke="#9db2d1" strokeWidth="1.3" />
-        <path d="M11 20.5a7 7 0 0 0 14 0c0-1.5-.8-2.8-2-3.8H13c-1.2 1-2 2.3-2 3.8z" fill={c.liquid} />
-        <ellipse cx="18" cy="17" rx="4.5" ry="1.2" fill={c.rim} opacity="0.7" />
-      </svg>
-    );
-  }
-
-  if (item.category === 'socketable') {
-    const isRune = item.socketableData?.kind === 'rune';
-    if (isRune) {
-      return (
-        <svg viewBox="0 0 36 36" className={className} fill="none">
-          <path d="M10 7l8-3 8 3 3 11-3 11-8 3-8-3-3-11 3-11z" fill="#2c241d" stroke="#d9a453" strokeWidth="1.5" />
-          <path d="M18 9v18M13 13l5-4 5 4M13 22l10-6" stroke={tint} strokeWidth="2" strokeLinecap="round" />
-        </svg>
-      );
-    }
-    return (
-      <svg viewBox="0 0 36 36" className={className} fill="none">
-        <polygon points="18,4 28,12 24,28 12,28 8,12" fill={tint} stroke="#f8fafc" strokeWidth="1.4" />
-        <polygon points="18,9 23,14 21,23 15,23 13,14" fill="#ffffff" opacity="0.32" />
-      </svg>
-    );
-  }
-
-  if (item.category === 'weapon') {
-    if (item.weaponVisual === 'staff' || item.weaponVisual === 'wand') {
-      return (
-        <svg viewBox="0 0 36 36" className={className} fill="none">
-          <path d="M9 30L24 12" stroke="#855e3c" strokeWidth="3" strokeLinecap="round" />
-          <circle cx="25.5" cy="10.5" r="5" fill={tint} stroke="#fde68a" strokeWidth="1.4" />
-          <circle cx="25.5" cy="10.5" r="2.2" fill="#ffffff" opacity="0.7" />
-        </svg>
-      );
-    }
-    if (item.weaponVisual === 'axe' || item.weaponVisual === 'scythe') {
-      return (
-        <svg viewBox="0 0 36 36" className={className} fill="none">
-          <path d="M10 31L25 8" stroke="#7c5a3c" strokeWidth="2.8" strokeLinecap="round" />
-          <path d="M19 6c6 0 11 4 11 10-4-2-7-2-10 0l-1-10z" fill={tint} stroke="#e2e8f0" strokeWidth="1.3" />
-        </svg>
-      );
-    }
-    if (item.weaponVisual === 'mace') {
-      return (
-        <svg viewBox="0 0 36 36" className={className} fill="none">
-          <path d="M9 29L22 15" stroke="#78563a" strokeWidth="2.8" strokeLinecap="round" />
-          <circle cx="24" cy="12" r="5.5" fill={tint} stroke="#fef08a" strokeWidth="1.4" />
-          <path d="M24 5v14M17 12h14" stroke="#fef08a" strokeWidth="1.3" />
-        </svg>
-      );
-    }
-    return (
-      <svg viewBox="0 0 36 36" className={className} fill="none">
-        <path d="M29 6l-3 7-10 11-4-4L23 9l6-3z" fill={tint} stroke="#f1f5f9" strokeWidth="1.3" strokeLinejoin="round" />
-        <path d="M10 18l8 8" stroke="#d4af37" strokeWidth="2.6" strokeLinecap="round" />
-        <path d="M13 23l-5 5" stroke="#7c5338" strokeWidth="2.8" strokeLinecap="round" />
-        <circle cx="7.5" cy="28.5" r="1.8" fill="#d4af37" />
-      </svg>
-    );
-  }
-
-  if (item.category === 'offhand') {
-    if (item.offhandVisual === 'orb') {
-      return (
-        <svg viewBox="0 0 36 36" className={className} fill="none">
-          <circle cx="18" cy="18" r="9.5" fill={tint} stroke="#bae6fd" strokeWidth="1.6" />
-          <path d="M13 15c2-3 7-3 9 0" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" opacity="0.7" />
-        </svg>
-      );
-    }
-    if (item.offhandVisual === 'head') {
-      return (
-        <svg viewBox="0 0 36 36" className={className} fill="none">
-          <path d="M11 15a7 7 0 1 1 14 0v6l-3 4h-8l-3-4v-6z" fill="#cbd5e1" stroke={tint} strokeWidth="1.5" />
-          <circle cx="15" cy="17" r="1.6" fill="#111827" />
-          <circle cx="21" cy="17" r="1.6" fill="#111827" />
-        </svg>
-      );
-    }
-    return (
-      <svg viewBox="0 0 36 36" className={className} fill="none">
-        <path d="M9 7h18v11c0 6.5-4 10.5-9 13-5-2.5-9-6.5-9-13V7z" fill={tint} stroke="#fde68a" strokeWidth="1.5" />
-        <path d="M18 10v16M12 15h12" stroke="#1e293b" strokeWidth="1.8" opacity="0.55" />
-      </svg>
-    );
-  }
-
-  if (item.category === 'helm') {
-    return (
-      <svg viewBox="0 0 36 36" className={className} fill="none">
-        <path
-          d="M18 5c-6.5 0-10 4.5-10 11v10l5 3v-7l3-1.5v6l2 1.5 2-1.5v-6l3 1.5v7l5-3V16c0-6.5-3.5-11-10-11z"
-          fill={tint}
-          stroke="#f8fafc"
-          strokeWidth="1.3"
-          strokeLinejoin="round"
-        />
-      </svg>
-    );
-  }
-
-  if (item.category === 'armor') {
-    return (
-      <svg viewBox="0 0 36 36" className={className} fill="none">
-        <path
-          d="M9 8l5-3 4 3 4-3 5 3 3 7-4 2v13H10V17l-4-2 3-7z"
-          fill={tint}
-          stroke="#f1f5f9"
-          strokeWidth="1.3"
-          strokeLinejoin="round"
-        />
-        <path d="M18 10v19" stroke="#1e293b" strokeWidth="1.5" opacity="0.45" />
-      </svg>
-    );
-  }
-
-  if (item.category === 'gloves') {
-    return (
-      <svg viewBox="0 0 36 36" className={className} fill="none">
-        <path
-          d="M8 14c2-4 6-5 10-4 4-1 8 0 10 4l-3 9-4-1-3 3-3-3-4 1-3-9z"
-          fill={tint}
-          stroke="#f1f5f9"
-          strokeWidth="1.3"
-        />
-      </svg>
-    );
-  }
-
-  if (item.category === 'belt') {
-    return (
-      <svg viewBox="0 0 36 36" className={className} fill="none">
-        <path d="M5 17c7-3.5 19-3.5 26 0l-2 6c-7-3.5-15-3.5-22 0l-2-6z" fill={tint} stroke="#f1f5f9" strokeWidth="1.2" />
-        <rect x="14.5" y="13.5" width="7" height="7" rx="1" fill="#eab308" stroke="#fef08a" strokeWidth="1.2" />
-      </svg>
-    );
-  }
-
-  if (item.category === 'boots') {
-    return (
-      <svg viewBox="0 0 36 36" className={className} fill="none">
-        <path d="M8 8h6v13l4 3v4H7v-4l1-16zM19 10h6v13l4 3v3H19V10z" fill={tint} stroke="#f1f5f9" strokeWidth="1.2" />
-      </svg>
-    );
-  }
-
-  if (item.category === 'amulet') {
-    return (
-      <svg viewBox="0 0 36 36" className={className} fill="none">
-        <path d="M11 8c0 5 3.5 9 7 9s7-4 7-9" stroke="#eab308" strokeWidth="1.8" />
-        <polygon points="18,15 24,22 18,30 12,22" fill={tint} stroke="#fef08a" strokeWidth="1.4" />
-      </svg>
-    );
-  }
-
-  // Ring
   return (
-    <svg viewBox="0 0 36 36" className={className} fill="none">
-      <ellipse cx="18" cy="21" rx="8.5" ry="6.5" stroke="#eab308" strokeWidth="3.2" />
-      <polygon points="18,8 22.5,12.5 18,17 13.5,12.5" fill={tint} stroke="#fef08a" strokeWidth="1.2" />
-    </svg>
+    <span
+      role="img"
+      aria-label={item.name}
+      className={`inline-block shrink-0 bg-no-repeat ${className}`}
+      style={{
+        backgroundImage: `url(${itemsAtlasUrl})`,
+        backgroundSize: `${ATLAS_COLS * 100}% ${ATLAS_ROWS * 100}%`,
+        backgroundPosition: `${posX}% ${posY}%`,
+        filter,
+      }}
+    />
   );
 };
 

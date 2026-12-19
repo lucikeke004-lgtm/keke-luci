@@ -25,7 +25,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 }) => {
   const [selectedSkin, setSelectedSkin] = useState<CharacterSkin>(CHARACTER_SKINS[0]);
   const [filterClass, setFilterClass] = useState<HeroClass | 'all'>('all');
-  const [heroName, setHeroName] = useState<string>('Wanderer');
+  const [heroName, setHeroName] = useState<string>('Lãng Khách');
   const [vp, setVp] = useState<{ w: number; h: number }>(() =>
     typeof window === 'undefined' ? { w: 1280, h: 720 } : { w: window.innerWidth, h: window.innerHeight }
   );
@@ -53,7 +53,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const isShortScreen = effH < 520;
 
   const handleStart = () => {
-    onStartNew(selectedSkin.heroClass, selectedSkin.id, heroName.trim() || 'Wanderer');
+    onStartNew(selectedSkin.heroClass, selectedSkin.id, heroName.trim() || 'Lãng Khách');
   };
 
   return (
@@ -76,7 +76,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           <div className="min-w-0">
             {!isShortScreen && (
               <div className="text-[9px] sm:text-[10px] tracking-[0.18em] text-[#b8924a] uppercase truncate">
-                Diablo II Isometric 2.5D ARPG
+                Nhập Vai Hành Động 2.5D
               </div>
             )}
             <h1
@@ -84,7 +84,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 isShortScreen ? 'text-base sm:text-xl' : 'text-lg sm:text-2xl'
               }`}
             >
-              Huyết Ấn Sanctuary
+              Huyết Ấn Thánh Địa
             </h1>
           </div>
 
@@ -97,7 +97,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   isShortScreen ? 'px-2.5 py-1 text-[10px]' : 'px-3.5 py-1.5 text-xs'
                 }`}
               >
-                Tiếp Tục: {savedSummary.name} · Lv.{savedSummary.level}
+                Tiếp Tục: {savedSummary.name} · Cấp {savedSummary.level}
               </button>
             )}
 
@@ -253,19 +253,19 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   )}
                   <div className="grid grid-cols-4 gap-1.5 text-center font-mono-num text-[10px] sm:text-xs">
                     <div>
-                      <div className="text-[9px] text-[#847964]">STR</div>
+                      <div className="text-[9px] text-[#847964]">SM</div>
                       <div className="text-[#e6dac0] font-semibold">{meta.baseAttrs.str}</div>
                     </div>
                     <div>
-                      <div className="text-[9px] text-[#847964]">DEX</div>
+                      <div className="text-[9px] text-[#847964]">NN</div>
                       <div className="text-[#e6dac0] font-semibold">{meta.baseAttrs.dex}</div>
                     </div>
                     <div>
-                      <div className="text-[9px] text-[#847964]">VIT</div>
+                      <div className="text-[9px] text-[#847964]">TL</div>
                       <div className="text-[#e6dac0] font-semibold">{meta.baseAttrs.vit}</div>
                     </div>
                     <div>
-                      <div className="text-[9px] text-[#847964]">ENE</div>
+                      <div className="text-[9px] text-[#847964]">NL</div>
                       <div className="text-[#e6dac0] font-semibold">{meta.baseAttrs.ene}</div>
                     </div>
                   </div>
@@ -299,16 +299,16 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                       isShortScreen ? 'py-2 text-xs' : 'py-2.5 text-sm'
                     }`}
                   >
-                    Bước Vào Sanctuary
+                    Bước Vào Thánh Địa
                   </button>
 
                   {!isShortScreen && (
                     <div className="flex items-center justify-between text-[10px] text-[#8c816a]">
                       <span className="flex items-center gap-1">
-                        <Sword className="w-3 h-3 text-[#d4af5f]" /> Click-to-Move 2.5D
+                        <Sword className="w-3 h-3 text-[#d4af5f]" /> Nhấn để di chuyển 2.5D
                       </span>
                       <span className="flex items-center gap-1">
-                        <Sparkles className="w-3 h-3 text-[#60a5fa]" /> Đổi mẫu được bất kỳ lúc nào [C]
+                        <Sparkles className="w-3 h-3 text-[#60a5fa]" /> Túi đồ chung 200 ô [I]
                       </span>
                     </div>
                   )}
@@ -339,19 +339,19 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     </p>
                     <div className="mt-1.5 grid grid-cols-4 gap-1 rounded border border-[#2f2518] bg-[#0b090c] px-1.5 py-0.5 text-center font-mono-num text-[9px]">
                       <div>
-                        <span className="text-[#847964]">STR </span>
+                        <span className="text-[#847964]">SM </span>
                         <span className="text-[#e6dac0] font-semibold">{meta.baseAttrs.str}</span>
                       </div>
                       <div>
-                        <span className="text-[#847964]">DEX </span>
+                        <span className="text-[#847964]">NN </span>
                         <span className="text-[#e6dac0] font-semibold">{meta.baseAttrs.dex}</span>
                       </div>
                       <div>
-                        <span className="text-[#847964]">VIT </span>
+                        <span className="text-[#847964]">TL </span>
                         <span className="text-[#e6dac0] font-semibold">{meta.baseAttrs.vit}</span>
                       </div>
                       <div>
-                        <span className="text-[#847964]">ENE </span>
+                        <span className="text-[#847964]">NL </span>
                         <span className="text-[#e6dac0] font-semibold">{meta.baseAttrs.ene}</span>
                       </div>
                     </div>
@@ -440,7 +440,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     onClick={onContinue}
                     className="min-h-[42px] px-3 rounded border border-[#8c6838] bg-[#2a1a17] text-[11px] font-bold text-[#f4da9c] cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    Tiếp Tục (Lv.{savedSummary.level})
+                    Tiếp Tục (Cấp {savedSummary.level})
                   </button>
                 )}
                 <button
@@ -448,7 +448,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   onClick={handleStart}
                   className="flex-1 min-h-[42px] px-4 rounded border border-[#d4af5f] bg-gradient-to-b from-[#8f2d22] to-[#521410] font-diablo text-sm font-bold tracking-wider text-[#ffe8b5] hover:brightness-115 transition cursor-pointer whitespace-nowrap"
                 >
-                  Bước Vào Sanctuary
+                  Bước Vào Thánh Địa
                 </button>
               </div>
             </div>

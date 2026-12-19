@@ -177,9 +177,11 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                   isCompactHud ? 'text-[9px] leading-tight mt-0.5' : 'text-[11px] mt-0.5 gap-2'
                 }`}
               >
-                <span>Lv.{hero.level}</span>
+                <span>Cấp {hero.level}</span>
                 <span aria-hidden="true">·</span>
-                <span className="text-[#facc15]">{hero.gold.toLocaleString()}g</span>
+                <span className="text-[#facc15]">
+                  {hero.gold.toLocaleString()} {isCompactHud ? 'v' : 'vàng'}
+                </span>
                 {!isCompactHud && (
                   <>
                     <span aria-hidden="true">·</span>
@@ -205,7 +207,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                     key={pt.id}
                     type="button"
                     onClick={() => onOpenPartnerById(pt.id)}
-                    title={`${pt.name} (Lv.${pt.level}) — Nhấn để xem chỉ số & túi đồ`}
+                    title={`${pt.name} (Cấp ${pt.level}) — Nhấn để xem chỉ số & túi đồ`}
                     className={`relative rounded border overflow-hidden bg-[#09080a] shadow-md transition cursor-pointer shrink-0 ${
                       isCompactHud ? 'w-8 h-8' : 'w-11 h-11'
                     } ${
@@ -313,7 +315,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             }`}
           >
             <MapIcon className="w-3.5 h-3.5" />
-            {!isCompactHud && <span>Map [Tab]</span>}
+            {!isCompactHud && <span>Bản Đồ [Tab]</span>}
           </button>
           <button
             type="button"
@@ -388,7 +390,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
           {hoveredMonster && !hoveredMonster.dead && (
             <div className="w-full max-w-[210px] rounded border border-[#5c3626]/90 bg-[#120b0d]/85 px-2.5 py-1 text-center shadow">
               <div className="font-diablo text-[10px] font-bold text-[#f4da9c] truncate">
-                {hoveredMonster.name} · Lv.{hoveredMonster.level}
+                {hoveredMonster.name} · Cấp {hoveredMonster.level}
                 {hoveredMonster.element !== 'physical' && (
                   <span style={{ color: ELEMENT_MAP[hoveredMonster.element]?.color ?? '#e6dac0' }}>
                     {' '}· {ELEMENT_MAP[hoveredMonster.element]?.shortName}
@@ -509,7 +511,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
               {leftSkill && (
                 <span style={{ color: leftSkill.color }}>{renderSkillIcon(leftSkill.iconKey, 'w-5 h-5')}</span>
               )}
-              <span className="text-[9px] text-[#cbb894] font-mono-num mt-0.5">LMB</span>
+              <span className="text-[9px] text-[#cbb894] font-mono-num mt-0.5">CT</span>
             </button>
           )}
 
@@ -634,7 +636,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 <button
                   type="button"
                   onClick={() => onTogglePanel(activePanel === 'partner' ? 'none' : 'partner')}
-                  title="Bảng Partner [P]"
+                  title="Bảng Đồng Hành [P]"
                   className={`relative flex items-center justify-center gap-0.5 rounded border font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
                     isCompactHud ? 'w-7 h-7 text-[10px]' : 'px-2 py-1.5 text-[11px]'
                   } ${
@@ -699,7 +701,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
               {rightSkill && (
                 <span style={{ color: rightSkill.color }}>{renderSkillIcon(rightSkill.iconKey, 'w-5 h-5')}</span>
               )}
-              <span className="text-[9px] text-[#cbb894] font-mono-num mt-0.5">RMB</span>
+              <span className="text-[9px] text-[#cbb894] font-mono-num mt-0.5">CP</span>
               {rightSkill && (hero.skillCooldowns[rightSkill.id] ?? 0) > 0 && (
                 <div className="absolute inset-0 bg-black/75 flex items-center justify-center font-mono-num text-xs font-bold text-[#ffe596]">
                   {hero.skillCooldowns[rightSkill.id].toFixed(1)}

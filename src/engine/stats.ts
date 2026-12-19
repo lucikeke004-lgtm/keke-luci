@@ -64,7 +64,7 @@ export function computeDerivedStats(hero: HeroState): DerivedStats {
   for (const slot of slots) {
     const item = hero.equipment[slot];
     if (!item) continue;
-    if (item.setName?.includes('Immortal Legacy')) {
+    if (item.setName?.includes('Di Sản Bất Tử')) {
       immortalSetCount += 1;
     }
     const st = getEffectiveItemStats(item);

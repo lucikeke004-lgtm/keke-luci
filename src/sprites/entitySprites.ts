@@ -1,4 +1,5 @@
 import fallenSheetUrl from '../assets/images/fallen_sheet.png';
+import hellhoundSheetUrl from '../assets/images/hellhound_sheet.png';
 import skeletonSheetUrl from '../assets/images/skeleton_sheet.png';
 import {
   D2_MINION_ATK_SECONDS,
@@ -35,6 +36,18 @@ const FALLEN_SHEET = {
   die: { startCol: 11, frames: 4, frameSec: 0.14 },
 } as const;
 
+const HELLHOUND_SHEET = {
+  url: hellhoundSheetUrl,
+  cellW: 168,
+  cellH: 152,
+  anchorX: 84,
+  anchorY: 142,
+  idle: { row: 0, frames: 8, fps: 7.5 },
+  walk: { row: 1, frames: 8, fps: 10.5 },
+  attack: { row: 2, frames: 8, fps: 12.5 },
+  die: { row: 3, frames: 8, frameSec: 0.14 },
+} as const;
+
 export function drawMonster25D(
   ctx: CanvasRenderingContext2D,
   m: MonsterEntity,
@@ -46,6 +59,39 @@ export function drawMonster25D(
   ctx.save();
 
   if (m.dead) {
+    if (m.archetype === 'boss_hellhound') {
+      const sheet = getProcessedSpriteSheet(HELLHOUND_SHEET.url);
+      if (sheet) {
+        const flip: 1 | -1 = m.dir === 1 || m.dir === 2 || m.dir === 3 ? -1 : 1;
+        const elapsed = Math.max(0, 25 - m.corpseTimer);
+        const dieFrame = Math.min(
+          HELLHOUND_SHEET.die.frames - 1,
+          Math.floor(elapsed / HELLHOUND_SHEET.die.frameSec)
+        );
+        const targetH = 128;
+        const sc = targetH / HELLHOUND_SHEET.cellH;
+        const drawW = HELLHOUND_SHEET.cellW * sc;
+        const drawH = targetH;
+        ctx.save();
+        ctx.translate(sx, sy + 6);
+        ctx.scale(flip, 1);
+        ctx.globalAlpha = dieFrame === HELLHOUND_SHEET.die.frames - 1 ? 0.88 : 1;
+        ctx.drawImage(
+          sheet.canvas,
+          dieFrame * HELLHOUND_SHEET.cellW,
+          HELLHOUND_SHEET.die.row * HELLHOUND_SHEET.cellH,
+          HELLHOUND_SHEET.cellW,
+          HELLHOUND_SHEET.cellH,
+          -HELLHOUND_SHEET.anchorX * sc,
+          -HELLHOUND_SHEET.anchorY * sc,
+          drawW,
+          drawH
+        );
+        ctx.restore();
+        ctx.restore();
+        return;
+      }
+    }
     if (m.archetype === 'skeleton' || m.archetype === 'fallen') {
       const sheetCfg = m.archetype === 'skeleton' ? SKELETON_SHEET : FALLEN_SHEET;
       const sheet = getProcessedSpriteSheet(sheetCfg.url);
@@ -149,6 +195,74 @@ export function drawMonster25D(
   ctx.beginPath();
   ctx.ellipse(sx + lungeX * 0.5, sy + 2, 14 * scale, 7 * scale, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  // Boss Hellhound 4-row x 8-col sprite sheet renderer
+  if (m.archetype === 'boss_hellhound') {
+    const sheet = getProcessedSpriteSheet(HELLHOUND_SHEET.url);
+    if (sheet) {
+      let clip: { row: number; frames: number; fps: number } = HELLHOUND_SHEET.idle;
+      let frameCol = 0;
+      if (isAttacking) {
+        clip = HELLHOUND_SHEET.attack;
+        frameCol = Math.min(clip.frames - 1, Math.floor(atkProg * clip.frames));
+      } else if (m.alerted) {
+        clip = HELLHOUND_SHEET.walk;
+        frameCol = Math.floor(m.animTime * clip.fps) % clip.frames;
+      } else {
+        clip = HELLHOUND_SHEET.idle;
+        frameCol = Math.floor((m.animTime + time * 0.2) * clip.fps) % clip.frames;
+      }
+
+      const targetH = 132;
+      const sc = targetH / HELLHOUND_SHEET.cellH;
+      const drawW = HELLHOUND_SHEET.cellW * sc;
+      const drawH = targetH;
+
+      ctx.save();
+      ctx.translate(sx, sy + 6);
+      ctx.scale(flip, 1);
+      if (m.poisonTimer > 0) {
+        ctx.filter = 'hue-rotate(55deg) saturate(1.25)';
+      } else if (m.chilledTimer > 0) {
+        ctx.filter = 'hue-rotate(155deg) saturate(1.35) brightness(1.08)';
+      }
+      ctx.drawImage(
+        m.hurtFlash > 0 ? sheet.hitCanvas : sheet.canvas,
+        frameCol * HELLHOUND_SHEET.cellW,
+        clip.row * HELLHOUND_SHEET.cellH,
+        HELLHOUND_SHEET.cellW,
+        HELLHOUND_SHEET.cellH,
+        -HELLHOUND_SHEET.anchorX * sc,
+        -HELLHOUND_SHEET.anchorY * sc,
+        drawW,
+        drawH
+      );
+      ctx.restore();
+
+      const barY = sy - 118;
+      if (m.cursedTimer > 0) {
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sx, barY + 2, 7.5, time * 3, time * 3 + Math.PI * 1.65);
+        ctx.stroke();
+      }
+      const bw = 64;
+      ctx.fillStyle = 'rgba(0,0,0,0.9)';
+      ctx.fillRect(sx - bw / 2 - 1, barY, bw + 2, 7);
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(sx - bw / 2, barY + 1, bw * Math.max(0, m.hp / m.maxHp), 5);
+      ctx.font = '700 11px "Inter", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(0,0,0,0.88)';
+      ctx.fillText(m.name, sx + 1, barY - 4);
+      ctx.fillStyle = '#fed7aa';
+      ctx.fillText(m.name, sx, barY - 5);
+
+      ctx.restore();
+      return;
+    }
+  }
 
   // Enemy Skeleton Warrior & Fallen Imp 8-direction sprite sheet renderer
   if (m.archetype === 'skeleton' || m.archetype === 'fallen') {

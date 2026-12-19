@@ -180,7 +180,8 @@ export function drawFloorTileSprite(
   light: number,
   isVis: boolean,
   time: number,
-  colors: BiomePalette
+  colors: BiomePalette,
+  exitLocked = false
 ) {
   const tile = floor.tiles[y][x];
   const variant = floor.tileVariant[y][x];
@@ -305,14 +306,32 @@ export function drawFloorTileSprite(
       ctx.closePath();
       ctx.fill();
     }
-    ctx.strokeStyle = isDown ? '#f97316' : '#cbd5e1';
-    ctx.lineWidth = 1.6;
+    const locked = isDown && exitLocked && floor.floorNumber > 0;
+    ctx.strokeStyle = locked ? '#ef4444' : isDown ? '#f97316' : '#cbd5e1';
+    ctx.lineWidth = locked ? 2.2 : 1.6;
     ctx.stroke();
 
     // Glowing portal threshold indicator
-    const pulse = 0.55 + Math.sin(time * 4) * 0.25;
-    ctx.fillStyle = isDown ? `rgba(249, 115, 22, ${0.18 * pulse})` : `rgba(148, 163, 184, ${0.16 * pulse})`;
+    const pulse = 0.55 + Math.sin(time * (locked ? 6 : 4)) * 0.25;
+    ctx.fillStyle = locked
+      ? `rgba(220, 38, 38, ${0.32 * pulse})`
+      : isDown
+        ? `rgba(249, 115, 22, ${0.18 * pulse})`
+        : `rgba(148, 163, 184, ${0.16 * pulse})`;
     ctx.fill();
+
+    if (locked) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(252, 165, 165, ${0.85 * pulse})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sx - 12, sy + TILE_H * 0.5 - 6);
+      ctx.lineTo(sx + 12, sy + TILE_H * 0.5 + 6);
+      ctx.moveTo(sx + 12, sy + TILE_H * 0.5 - 6);
+      ctx.lineTo(sx - 12, sy + TILE_H * 0.5 + 6);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     if (isVis || floor.theme === 'town') {
       ctx.font = '700 10px "Inter", system-ui, sans-serif';
@@ -321,12 +340,14 @@ export function drawFloorTileSprite(
       const label = isDown
         ? floor.floorNumber === 0
           ? 'Cổng Hầm Ngục (Tầng 1)'
-          : `Xuống Tầng ${floor.floorNumber + 1}`
+          : locked
+            ? `Khóa — Diệt Boss Để Xuống Tầng ${floor.floorNumber + 1}`
+            : `Xuống Tầng ${floor.floorNumber + 1}`
         : floor.floorNumber === 1
           ? 'Về Trại Rogue'
           : `Lên Tầng ${floor.floorNumber - 1}`;
       ctx.fillText(label, sx + 1, sy - 6);
-      ctx.fillStyle = isDown ? '#fde68a' : '#e2e8f0';
+      ctx.fillStyle = locked ? '#fca5a5' : isDown ? '#fde68a' : '#e2e8f0';
       ctx.fillText(label, sx, sy - 7);
     }
   }
@@ -798,9 +819,9 @@ export function drawTownPortalSprite(ctx: CanvasRenderingContext2D, sx: number, 
   ctx.font = '600 11px "Inter", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(0,0,0,0.85)';
-  ctx.fillText('Town Portal', sx + 1, sy - 61);
+  ctx.fillText('Cổng Về Trại', sx + 1, sy - 61);
   ctx.fillStyle = '#bae6fd';
-  ctx.fillText('Town Portal', sx, sy - 62);
+  ctx.fillText('Cổng Về Trại', sx, sy - 62);
   ctx.restore();
 }
 

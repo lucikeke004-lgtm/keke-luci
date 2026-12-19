@@ -197,7 +197,7 @@ export function damageMonster(
 ): void {
   if (m.dead) return;
   const cursedMult = m.cursedTimer > 0 ? 1.5 : 1;
-  const stoneResist = m.affixes.some((a) => a.includes('Stone Skin')) ? 0.8 : 1;
+  const stoneResist = m.affixes.some((a) => a.includes('Da Đá')) ? 0.8 : 1;
   const atkElement = (element in ELEMENT_MAP ? element : 'physical') as keyof typeof ELEMENT_MAP;
   const { mult: nguHanhMult, relation } = getNguHanhMultiplier(atkElement, m.element);
   const dmg = Math.max(1, Math.round(rawDmg * cursedMult * stoneResist * nguHanhMult));
@@ -245,6 +245,14 @@ export function damageMonster(
     if (m.archetype === 'boss_diablo') {
       callbacks.showNotice('CHIẾN THẮNG! Bạn đã hạ gục Diablo — Chúa Tể Kinh Hoàng!');
       callbacks.onVictory?.();
+    } else if (m.rank === 'boss') {
+      const stillAlive = world.monsters.some((other) => !other.dead && other.rank === 'boss');
+      if (!stillAlive && world.floor.floorNumber > 0) {
+        spawnParticles(world, world.floor.stairsDownX, world.floor.stairsDownY, '#fbbf24', 24, true);
+        callbacks.showNotice(
+          `Đã hạ gục ${m.name}! Cổng xuống tầng ${world.floor.floorNumber + 1} đã mở khóa!`
+        );
+      }
     }
   }
 }
@@ -532,7 +540,7 @@ export function pickupLoot(
   if (lootItem.gold) {
     hero.gold += lootItem.gold;
     audioFX.playGold();
-    addFloatingText(world, lootItem.x, lootItem.y, `+${lootItem.gold} Gold`, '#facc15');
+    addFloatingText(world, lootItem.x, lootItem.y, `+${lootItem.gold} Vàng`, '#facc15');
     world.loot = world.loot.filter((l) => l.id !== lootItem.id);
     callbacks.syncUI();
     return;
@@ -588,7 +596,7 @@ export function interactProp(
     callbacks.onOpenVendor?.('merchant');
     callbacks.showNotice(
       healedPts > 0
-        ? 'Akara đã hồi phục toàn bộ Máu & Mana cho bạn và các Partner!'
+        ? 'Akara đã hồi phục toàn bộ Máu & Mana cho bạn và các Đồng Hành!'
         : 'Akara đã hồi phục toàn bộ Máu & Mana cho bạn!'
     );
     callbacks.syncUI();
@@ -668,6 +676,18 @@ export function enterDungeonFloor(
   spawnAtStairsUp: boolean,
   callbacks: LogicCallbacks
 ): void {
+  // Block descending to a deeper dungeon floor while the current floor's guardian boss is alive
+  if (world.floor.floorNumber > 0 && targetFloorNum > world.floor.floorNumber) {
+    const aliveBoss = world.monsters.find((m) => !m.dead && m.rank === 'boss');
+    if (aliveBoss) {
+      world.targetMonsterId = aliveBoss.id;
+      callbacks.showNotice(
+        `Chưa thể xuống tầng! Hãy hạ gục ${aliveBoss.name} đang trấn giữ cổng!`
+      );
+      return;
+    }
+  }
+
   world.floorCache[world.floor.floorNumber] = {
     floor: world.floor,
     monsters: world.monsters,

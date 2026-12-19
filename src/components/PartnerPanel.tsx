@@ -116,10 +116,10 @@ export const PartnerPanel: React.FC<PartnerPanelProps> = ({
           </div>
           <Users className="w-10 h-10 text-[#34d399] mx-auto mb-2" />
           <h3 className="font-diablo text-base font-bold text-[#f4da9c] mb-1">
-            Chưa Có Partner
+            Chưa Có Đồng Hành
           </h3>
           <p className="text-xs text-[#b6c6e3]">
-            Hãy gặp <strong className="text-[#34d399]">Trùm Buôn Lậu</strong> ở Trại Rogue để thuê Partner với giá 1,000 Gold.
+            Hãy gặp <strong className="text-[#34d399]">Trùm Buôn Lậu</strong> ở Trại Rogue để thuê Đồng Hành với giá 1,000 vàng.
           </p>
         </div>
       </div>
@@ -259,13 +259,13 @@ export const PartnerPanel: React.FC<PartnerPanelProps> = ({
                             : 'border-[#334461] bg-[#111e35] text-[#8ea0bf]'
                         }`}
                       >
-                        {pt.name} · Lv.{pt.level}
+                        {pt.name} · Cấp {pt.level}
                       </button>
                     ))}
                   </div>
                 ) : (
                   <span className="font-diablo text-xs sm:text-sm font-bold text-[#e0f2fe] truncate">
-                    {partner.name} · Lv.{partner.level}
+                    {partner.name} · Cấp {partner.level}
                   </span>
                 )}
                 {(partner.dead || partner.hp < stats.maxHp) && (
@@ -276,8 +276,8 @@ export const PartnerPanel: React.FC<PartnerPanelProps> = ({
                   >
                     {partner.dead
                       ? inTown
-                        ? 'Hồi sinh (0g)'
-                        : `Hồi sinh (${PARTNER_REVIVE_COST}g)`
+                        ? 'Hồi sinh (0 vàng)'
+                        : `Hồi sinh (${PARTNER_REVIVE_COST} vàng)`
                       : 'Hồi máu'}
                   </button>
                 )}
@@ -298,7 +298,7 @@ export const PartnerPanel: React.FC<PartnerPanelProps> = ({
                   </span>
                 </div>
                 <div className="flex items-center gap-1">
-                  <span className="text-[#facc15] font-bold">XP</span>
+                  <span className="text-[#facc15] font-bold">KN</span>
                   <div className="w-10 sm:w-14 h-1.5 rounded-sm bg-[#09101d] border border-[#2c3c59] overflow-hidden">
                     <div
                       className="h-full bg-gradient-to-r from-[#b45309] to-[#facc15]"
@@ -317,8 +317,8 @@ export const PartnerPanel: React.FC<PartnerPanelProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng bảng Partner"
-            title="Đóng bảng Partner [P]"
+            aria-label="Đóng bảng Đồng Hành"
+            title="Đóng bảng Đồng Hành [P]"
             className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-[3px] border border-[#5e4631] bg-[#24161b] text-[#e6d5af] hover:border-[#d4af5f] cursor-pointer shrink-0"
           >
             <X className="h-3.5 w-3.5" />
@@ -530,7 +530,7 @@ export const PartnerPanel: React.FC<PartnerPanelProps> = ({
                 {inspected.item.name}
               </span>
               <span className="text-[#8ea0bf] shrink-0">
-                ({inspected.item.baseName} · {inspected.item.goldValue}g)
+                ({inspected.item.baseName} · {inspected.item.goldValue} vàng)
               </span>
             </div>
             <div className="text-[10px] text-[#b6c6e3] truncate">

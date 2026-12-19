@@ -38,8 +38,8 @@ export const PARTNER_OFFERS: PartnerOffer[] = [
   {
     heroClass: 'paladin',
     skinId: 'pal_templar',
-    name: 'Hộ Vệ Templar',
-    title: 'Partner · Paladin',
+    name: 'Hộ Vệ Thánh Đường',
+    title: 'Đồng Hành · Thánh Kỵ Sĩ',
     role: 'Đỡ đòn & Cận chiến',
     attackDesc: 'Kiếm ánh sáng Hệ Kim cận chiến, máu và phòng thủ cao.',
     accentColor: '#eab308',
@@ -48,7 +48,7 @@ export const PARTNER_OFFERS: PartnerOffer[] = [
     heroClass: 'sorceress',
     skinId: 'sor_frost',
     name: 'Pháp Sư Tuyết Lam',
-    title: 'Partner · Sorceress',
+    title: 'Đồng Hành · Phù Thủy',
     role: 'Sát thương tầm xa',
     attackDesc: 'Bắn đạn băng Hệ Thủy tầm xa làm chậm quái vật.',
     accentColor: '#38bdf8',
@@ -57,7 +57,7 @@ export const PARTNER_OFFERS: PartnerOffer[] = [
     heroClass: 'necromancer',
     skinId: 'nec_bone',
     name: 'Vu Sư Cốt Linh',
-    title: 'Partner · Necromancer',
+    title: 'Đồng Hành · Vu Sư',
     role: 'Xuyên phá tầm xa',
     attackDesc: 'Phóng Mâu Xương Hệ Kim xuyên qua nhiều quái vật.',
     accentColor: '#4ade80',
@@ -284,11 +284,11 @@ export function buyPartnerAction(
 ): boolean {
   if (!hero.partners) hero.partners = [];
   if (hero.partners.some((p) => p.heroClass === heroClass)) {
-    callbacks.showNotice('Bạn đã thuê Partner thuộc lớp nhân vật này rồi!');
+    callbacks.showNotice('Bạn đã thuê Đồng Hành thuộc lớp nhân vật này rồi!');
     return false;
   }
   if (hero.gold < PARTNER_PRICE) {
-    callbacks.showNotice(`Cần ${PARTNER_PRICE.toLocaleString()} Gold để thuê Partner!`);
+    callbacks.showNotice(`Cần ${PARTNER_PRICE.toLocaleString()} vàng để thuê Đồng Hành!`);
     return false;
   }
 
@@ -316,7 +316,7 @@ export function buyPartnerAction(
       })
     );
   }
-  callbacks.showNotice(`Đã thuê ${partner.name} với giá ${PARTNER_PRICE.toLocaleString()} Gold!`);
+  callbacks.showNotice(`Đã thuê ${partner.name} với giá ${PARTNER_PRICE.toLocaleString()} vàng!`);
   callbacks.syncUI();
   callbacks.saveHero();
   return true;
@@ -331,7 +331,7 @@ export function revivePartnerAction(
   const pt = hero.partners?.find((p) => p.id === partnerId);
   if (!pt) return;
   if (!free && pt.dead && hero.gold < PARTNER_REVIVE_COST) {
-    callbacks.showNotice(`Cần ${PARTNER_REVIVE_COST} Gold để hồi sinh ${pt.name}!`);
+    callbacks.showNotice(`Cần ${PARTNER_REVIVE_COST} vàng để hồi sinh ${pt.name}!`);
     return;
   }
   if (!free && pt.dead) hero.gold -= PARTNER_REVIVE_COST;
@@ -421,7 +421,7 @@ export function equipPartnerItemAction(
       callbacks.saveHero();
       return;
     }
-    callbacks.showNotice('Không thể trang bị vật phẩm này cho Partner.');
+    callbacks.showNotice('Không thể trang bị vật phẩm này cho Đồng Hành.');
     return;
   }
 
@@ -549,7 +549,7 @@ export function tickPartners(
       pt.hp = 0;
       pt.dead = true;
       pt.actionState = 'dead';
-      callbacks.showNotice(`${pt.name} đã gục ngã! Hãy hồi sinh tại Trại Rogue hoặc bảng Partner.`);
+      callbacks.showNotice(`${pt.name} đã gục ngã! Hãy hồi sinh tại Trại Rogue hoặc bảng Đồng Hành.`);
       continue;
     }
 
@@ -571,9 +571,9 @@ export function tickPartners(
     const heroDy = hero.y - pt.y;
     const distHero = Math.hypot(heroDx, heroDy);
 
-    // Catch-up teleport if too far from hero
+    // Catch-up teleport if too far from hero (normal radius)
     if (distHero > 16.5) {
-      const spot = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.85, 1.85);
+      const spot = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.75, 1.65);
       pt.x = spot.x;
       pt.y = spot.y;
       pt.path = [];
@@ -584,7 +584,7 @@ export function tickPartners(
       continue;
     }
 
-    // Target acquisition: actively search monsters around hero
+    // Target acquisition: actively search monsters around hero (normal radius)
     let nearest: MonsterEntity | null = null;
     let bestScore = Infinity;
     let bestDist = 0;
@@ -661,20 +661,31 @@ export function tickPartners(
         goalY = nearest.y;
         shouldMove = true;
       }
-    } else if (distHero > 2.35) {
-      // Spread follow slot around hero
-      const angle = (i * Math.PI * 2) / Math.max(1, partners.length) + 1.1;
-      goalX = hero.x + Math.cos(angle) * 1.45;
-      goalY = hero.y + Math.sin(angle) * 1.45;
-      if (!isTileWalkable(world.floor, goalX, goalY)) {
-        goalX = hero.x;
-        goalY = hero.y;
-      }
-      moveSpeed = distHero > 5.5 ? stats.moveSpeed * 1.15 : stats.moveSpeed * 0.96;
-      shouldMove = true;
     } else {
-      pt.path = [];
-      pt.stuckTimer = 0;
+      // Continuously patrol/orbit around the hero even when the hero stands still
+      const count = Math.max(1, partners.length);
+      const orbitDir = i % 2 === 0 ? -1 : 1;
+      const orbitAngle = pt.animTime * 0.78 * orbitDir + (i * Math.PI * 2) / count + 1.05;
+      const orbitR = 1.85 + 0.45 * Math.sin(pt.animTime * 0.65 + i * 2.1);
+      let px = hero.x + Math.cos(orbitAngle) * orbitR;
+      let py = hero.y + Math.sin(orbitAngle) * orbitR;
+      if (!isTileWalkable(world.floor, px, py)) {
+        const safe = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.75, 2.1);
+        px = safe.x;
+        py = safe.y;
+      }
+      goalX = px;
+      goalY = py;
+      moveSpeed =
+        distHero > 4.6
+          ? stats.moveSpeed * 1.15
+          : distHero > 2.8
+            ? stats.moveSpeed * 0.92
+            : stats.moveSpeed * 0.62;
+      shouldMove = Math.hypot(goalX - pt.x, goalY - pt.y) > 0.16;
+      if (shouldMove) {
+        pt.dir = vectorToDir8(goalX - pt.x, goalY - pt.y);
+      }
     }
 
     if (shouldMove) {
@@ -818,6 +829,6 @@ export function applyPartnerDamage(
     pt.hp = 0;
     pt.dead = true;
     pt.actionState = 'dead';
-    callbacks.showNotice(`${pt.name} đã gục ngã! Hãy hồi sinh tại Trại Rogue hoặc bảng Partner.`);
+    callbacks.showNotice(`${pt.name} đã gục ngã! Hãy hồi sinh tại Trại Rogue hoặc bảng Đồng Hành.`);
   }
 }

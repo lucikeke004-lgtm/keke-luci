@@ -244,7 +244,7 @@ export interface DungeonFloor {
   seed: number;
 }
 
-export type MonsterArchetype = 'fallen' | 'zombie' | 'skeleton' | 'archer' | 'mage' | 'brute' | 'boss_andariel' | 'boss_diablo';
+export type MonsterArchetype = 'fallen' | 'zombie' | 'skeleton' | 'archer' | 'mage' | 'brute' | 'boss_hellhound' | 'boss_andariel' | 'boss_diablo';
 export type MonsterRank = 'normal' | 'champion' | 'unique' | 'boss';
 
 export interface MonsterEntity {

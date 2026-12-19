@@ -113,6 +113,9 @@ export function renderIsometricWorld(input: RenderFrameInput): LootHitbox[] {
   ctx.scale(zoom, zoom);
   ctx.translate(-width / 2, -height / 2);
 
+  const floorExitLocked =
+    floor.floorNumber > 0 && monsters.some((m) => !m.dead && m.rank === 'boss');
+
   // Pass 1: Floor tiles (diagonal order x+y)
   for (let sum = minX + minY; sum <= maxX + maxY; sum++) {
     for (let x = minX; x <= maxX; x++) {
@@ -141,7 +144,7 @@ export function renderIsometricWorld(input: RenderFrameInput): LootHitbox[] {
       }
 
       const { sx, sy } = worldToScreen(x, y, camX, camY, width, height);
-      drawFloorTileSprite(ctx, floor, x, y, sx, sy, light, isVis, time, colors);
+      drawFloorTileSprite(ctx, floor, x, y, sx, sy, light, isVis, time, colors, floorExitLocked);
     }
   }
 
@@ -369,7 +372,7 @@ export function renderIsometricWorld(input: RenderFrameInput): LootHitbox[] {
 
     if (!showLabel) continue;
 
-    const label = g.gold ? `${g.gold} Gold` : g.item ? g.item.name : 'Vật phẩm';
+    const label = g.gold ? `${g.gold} Vàng` : g.item ? g.item.name : 'Vật phẩm';
     const color = g.gold ? '#fbbf24' : g.item ? getRarityColor(g.item.rarity) : '#e5e7eb';
     const { sx, sy } = worldToScreen(g.x, g.y, camX, camY, width, height, zoom);
     const textW = ctx.measureText(label).width;

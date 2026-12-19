@@ -13,7 +13,7 @@ export const CLASS_METADATA: Record<
   }
 > = {
   paladin: {
-    title: 'Paladin',
+    title: 'Thánh Kỵ Sĩ',
     subtitle: 'Hiệp Sĩ Kim · Thổ · Hỏa',
     description:
       'Chiến binh cận chiến tinh thông kiếm khí Hệ Kim, thần chùy Hệ Thổ và hào quang Hệ Hỏa cường hóa toàn diện.',
@@ -23,7 +23,7 @@ export const CLASS_METADATA: Record<
     accentColor: '#eab308',
   },
   sorceress: {
-    title: 'Sorceress',
+    title: 'Phù Thủy',
     subtitle: 'Phù Thủy Ngũ Hành',
     description:
       'Bậc thầy pháp thuật Hệ Hỏa, Hệ Thủy và Thuấn Di Hệ Kim tầm xa, khắc chế mọi yêu ma trong hầm ngục.',
@@ -33,7 +33,7 @@ export const CLASS_METADATA: Record<
     accentColor: '#38bdf8',
   },
   necromancer: {
-    title: 'Necromancer',
+    title: 'Vu Sư',
     subtitle: 'Vu Sư Mộc · Kim · Hỏa',
     description:
       'Điều khiển đạo quân Xương Sống Hệ Mộc, phóng Mâu Xương Hệ Kim xuyên thấu và kích nổ xác Hệ Hỏa diện rộng.',
@@ -49,7 +49,7 @@ export const SKILLS: SkillDefinition[] = [
   {
     id: 'pal_zeal',
     heroClass: 'paladin',
-    name: 'Zeal (Liên Hoàn Kiếm)',
+    name: 'Liên Hoàn Kiếm',
     branch: 'Chiến Kỹ',
     description: 'Chém cận chiến uy lực vào kẻ thù trước mặt với tốc độ cao và tăng tỉ lệ chí mạng.',
     type: 'melee',
@@ -66,7 +66,7 @@ export const SKILLS: SkillDefinition[] = [
   {
     id: 'pal_holy_bolt',
     heroClass: 'paladin',
-    name: 'Kim Quang Trảm (Holy Bolt)',
+    name: 'Kim Quang Trảm',
     branch: 'Hệ Kim',
     description: 'Phóng luồng kiếm khí Hệ Kim tầm xa trừng phạt quái vật (khắc Hệ Mộc) và hồi nhẹ sinh lực.',
     type: 'projectile',
@@ -83,7 +83,7 @@ export const SKILLS: SkillDefinition[] = [
   {
     id: 'pal_blessed_hammer',
     heroClass: 'paladin',
-    name: 'Hoàng Thổ Thần Chùy (Hammer)',
+    name: 'Hoàng Thổ Thần Chùy',
     branch: 'Hệ Thổ',
     description: 'Triệu hồi Búa Hệ Thổ xoay theo quỹ đạo xoắn ốc quanh hiệp sĩ, xuyên phá mọi kẻ thù (khắc Hệ Thủy).',
     type: 'projectile',
@@ -100,7 +100,7 @@ export const SKILLS: SkillDefinition[] = [
   {
     id: 'pal_holy_fire',
     heroClass: 'paladin',
-    name: 'Hào Quang: Liệt Hỏa (Holy Fire)',
+    name: 'Hào Quang Liệt Hỏa',
     branch: 'Hệ Hỏa',
     description: 'Bật hào quang Hệ Hỏa thiêu đốt kẻ thù xung quanh mỗi giây và cộng thêm Sát thương & Kháng Hỏa.',
     type: 'aura',
@@ -117,7 +117,7 @@ export const SKILLS: SkillDefinition[] = [
   {
     id: 'pal_charge',
     heroClass: 'paladin',
-    name: 'Thạch Phá Xung Kích (Charge)',
+    name: 'Thạch Phá Xung Kích',
     branch: 'Hệ Thổ',
     description: 'Lao nhanh tới vị trí chỉ định và tạo sóng xung kích Hệ Thổ hất tung quái vật xung quanh.',
     type: 'movement',
@@ -134,7 +134,7 @@ export const SKILLS: SkillDefinition[] = [
   {
     id: 'pal_wood_spirit',
     heroClass: 'paladin',
-    name: 'Xương Triệu Hồi (Skeleton)',
+    name: 'Xương Triệu Hồi',
     branch: 'Hệ Mộc',
     description: 'Triệu hồi Chiến Binh Xương cầm kiếm chiến đấu bên cạnh Nhân vật chính.',
     type: 'summon',
@@ -153,7 +153,7 @@ export const SKILLS: SkillDefinition[] = [
   {
     id: 'sor_firebolt',
     heroClass: 'sorceress',
-    name: 'Hỏa Đạn (Fire Bolt)',
+    name: 'Hỏa Đạn',
     branch: 'Hệ Hỏa',
     description: 'Bắn cầu lửa tốc độ cao gây sát thương Hệ Hỏa trực tiếp (khắc Hệ Kim).',
     type: 'projectile',
@@ -170,7 +170,7 @@ export const SKILLS: SkillDefinition[] = [
   {
     id: 'sor_ice_blast',
     heroClass: 'sorceress',
-    name: 'Hàn Thủy Tiễn (Water Blast)',
+    name: 'Hàn Thủy Tiễn',
     branch: 'Hệ Thủy',
     description: 'Phóng luồng nước lạnh Hệ Thủy làm chậm tốc độ di chuyển & tấn công của mục tiêu (khắc Hệ Hỏa).',
     type: 'projectile',
@@ -187,7 +187,7 @@ export const SKILLS: SkillDefinition[] = [
   {
     id: 'sor_frost_nova',
     heroClass: 'sorceress',
-    name: 'Thủy Triều Bộc Phát (Aqua Nova)',
+    name: 'Thủy Triều Bộc Phát',
     branch: 'Hệ Thủy',
     description: 'Giải phóng vòng tròn Hệ Thủy làm chậm toàn bộ quái vật xung quanh.',
     type: 'nova',
@@ -204,7 +204,7 @@ export const SKILLS: SkillDefinition[] = [
   {
     id: 'sor_fireball',
     heroClass: 'sorceress',
-    name: 'Thiên Hỏa Cầu (Meteor Fireball)',
+    name: 'Thiên Hỏa Cầu',
     branch: 'Hệ Hỏa',
     description: 'Quả cầu lửa lớn phát nổ khi va chạm, thiêu rụi cả bầy quái trong vùng ảnh hưởng.',
     type: 'projectile',
@@ -221,7 +221,7 @@ export const SKILLS: SkillDefinition[] = [
   {
     id: 'sor_teleport',
     heroClass: 'sorceress',
-    name: 'Kim Ảnh Thuấn Di (Teleport)',
+    name: 'Kim Ảnh Thuấn Di',
     branch: 'Hệ Kim',
     description: 'Hóa tia ánh kim dịch chuyển tức thời tới vị trí con trỏ, vượt tường mỏng và né đòn chí mạng.',
     type: 'movement',
@@ -240,7 +240,7 @@ export const SKILLS: SkillDefinition[] = [
   {
     id: 'nec_bone_spear',
     heroClass: 'necromancer',
-    name: 'Bạch Cốt Kim Mâu (Bone Spear)',
+    name: 'Bạch Cốt Kim Mâu',
     branch: 'Hệ Kim',
     description: 'Phóng mũi thương xương sắc nhọn Hệ Kim xuyên thẳng qua nhiều mục tiêu (khắc Hệ Mộc).',
     type: 'projectile',
@@ -257,7 +257,7 @@ export const SKILLS: SkillDefinition[] = [
   {
     id: 'nec_raise_skeleton',
     heroClass: 'necromancer',
-    name: 'Xương Triệu Hồi (Skeleton)',
+    name: 'Xương Triệu Hồi',
     branch: 'Hệ Mộc',
     description: 'Triệu hồi Chiến Binh Xương cầm kiếm chiến đấu bên cạnh bạn.',
     type: 'summon',
@@ -274,7 +274,7 @@ export const SKILLS: SkillDefinition[] = [
   {
     id: 'nec_corpse_explosion',
     heroClass: 'necromancer',
-    name: 'Địa Hỏa Bạo Phá (Corpse Boom)',
+    name: 'Địa Hỏa Bạo Phá',
     branch: 'Hệ Hỏa',
     description: 'Kích nổ xác quái vật gần nhất, gây sát thương Hệ Hỏa cực lớn theo máu tối đa của xác.',
     type: 'nova',
@@ -291,7 +291,7 @@ export const SKILLS: SkillDefinition[] = [
   {
     id: 'nec_amplify',
     heroClass: 'necromancer',
-    name: 'Mộc Độc Chú Nguyền (Amplify)',
+    name: 'Mộc Độc Chú Nguyền',
     branch: 'Hệ Mộc',
     description: 'Phủ ấn nguyền Hệ Mộc lên quái vật trong vùng, khiến chúng nhận +50% sát thương.',
     type: 'curse',
@@ -308,7 +308,7 @@ export const SKILLS: SkillDefinition[] = [
   {
     id: 'nec_poison_nova',
     heroClass: 'necromancer',
-    name: 'Vạn Độc Mộc Trận (Wood Nova)',
+    name: 'Vạn Độc Mộc Trận',
     branch: 'Hệ Mộc',
     description: 'Phát tán làn sóng độc Hệ Mộc bao phủ xung quanh, rút máu kẻ thù liên tục (khắc Hệ Thổ).',
     type: 'nova',

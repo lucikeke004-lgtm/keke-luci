@@ -18,24 +18,24 @@ interface Room {
 }
 
 const ELITE_AFFIXES = [
-  'Nhanh Nhẹn (Extra Fast)',
+  'Tốc Độ Cao',
   'Liệt Hỏa Ấn (Hệ Hỏa)',
   'Hàn Thủy Ấn (Hệ Thủy)',
   'Kim Cương Ấn (Hệ Kim)',
   'Mộc Độc Ấn (Hệ Mộc)',
-  'Địa Thạch Ấn (Stone Skin)',
+  'Địa Thạch Ấn (Da Đá)',
 ];
 
 const ELITE_TITLES = [
-  'Bilefang',
-  'Marrowrend',
-  'Rotclaw',
-  'Ashskull',
-  'Grimspike',
-  'Bloodhorn',
-  'Dreadeye',
-  'Vilebone',
-  'Cindermaw',
+  'Độc Nanh',
+  'Tủy Trảm',
+  'Hủ Trảo',
+  'Tro Cốt',
+  'U Gai',
+  'Huyết Giác',
+  'Ma Nhãn',
+  'Ác Cốt',
+  'Hỏa Ngạ',
 ];
 
 function createMatrix<T>(w: number, h: number, fill: T): T[][] {
@@ -145,11 +145,11 @@ export function generateTownFloor(): DungeonFloor {
 
   const props: WorldProp[] = [
     { id: 'town_fire', kind: 'campfire', x: 16.5, y: 16.5, name: 'Lửa Trại Rogue' },
-    { id: 'town_stash', kind: 'stash_chest', x: 14.5, y: 14.0, name: 'Rương Đồ Cá Nhân (Stash)' },
+    { id: 'town_stash', kind: 'stash_chest', x: 14.5, y: 14.0, name: 'Rương Đồ Cá Nhân' },
     { id: 'town_akara', kind: 'npc_akara', x: 19.5, y: 14.5, name: 'Akara — Dược Sư & Hồi Phục' },
     { id: 'town_charsi', kind: 'npc_charsi', x: 14.0, y: 19.5, name: 'Charsi — Thợ Rèn Trang Bị' },
-    { id: 'town_smuggler', kind: 'npc_smuggler', x: 16.5, y: 13.5, name: 'Trùm Buôn Lậu — Thuê Partner (1000g)' },
-    { id: 'town_wp', kind: 'waypoint', x: 19.5, y: 19.5, name: 'Điểm Dịch Chuyển (Waypoint)' },
+    { id: 'town_smuggler', kind: 'npc_smuggler', x: 16.5, y: 13.5, name: 'Trùm Buôn Lậu — Thuê Đồng Hành (1000 vàng)' },
+    { id: 'town_wp', kind: 'waypoint', x: 19.5, y: 19.5, name: 'Điểm Dịch Chuyển' },
     { id: 'town_torch_1', kind: 'torch', x: 12.5, y: 12.5, name: 'Đuốc Trại' },
     { id: 'town_torch_2', kind: 'torch', x: 21.5, y: 12.5, name: 'Đuốc Trại' },
     { id: 'town_torch_3', kind: 'torch', x: 23.0, y: 8.5, name: 'Cổng Hầm Ngục' },
@@ -157,7 +157,7 @@ export function generateTownFloor(): DungeonFloor {
 
   return {
     floorNumber: 0,
-    name: 'Trại Rogue (Rogue Encampment)',
+    name: 'Trại Rogue',
     theme: 'town',
     width,
     height,
@@ -189,11 +189,11 @@ export function generateDungeonFloor(floorNumber: number): {
     floorNumber <= 2 ? 'crypt' : floorNumber <= 4 ? 'catacombs' : 'chaos';
 
   const floorNames: Record<number, string> = {
-    1: 'Hầm Mộ Cổ — Tầng 1 (Crypt)',
-    2: 'Hầm Mộ Cổ — Tầng 2 (Crypt Depths)',
-    3: 'Mê Cung Catacombs — Tầng 3',
-    4: 'Mê Cung Catacombs — Tầng 4',
-    5: 'Thánh Địa Hỗn Mang (Chaos Sanctuary)',
+    1: 'Hầm Mộ Cổ — Tầng 1',
+    2: 'Hầm Mộ Cổ — Tầng 2',
+    3: 'Mê Cung Hầm Sâu — Tầng 3',
+    4: 'Mê Cung Hầm Sâu — Tầng 4',
+    5: 'Thánh Địa Hỗn Mang',
   };
 
   const rooms: Room[] = [];
@@ -306,7 +306,7 @@ export function generateDungeonFloor(floorNumber: number): {
         kind: 'waypoint',
         x: r.cx + 1.5,
         y: r.cy - 1.2,
-        name: `Waypoint Tầng ${floorNumber}`,
+        name: `Điểm Dịch Chuyển Tầng ${floorNumber}`,
       });
       continue;
     }
@@ -362,11 +362,11 @@ export function generateDungeonFloor(floorNumber: number): {
         type: 'health' | 'mana' | 'experience' | 'fortune' | 'combat';
         label: string;
       }> = [
-        { type: 'health', label: 'Đền Thờ Sinh Lực (Health Shrine)' },
-        { type: 'mana', label: 'Đền Thờ Ma Lực (Mana Shrine)' },
-        { type: 'experience', label: 'Đền Thờ Tri Thức (+XP)' },
-        { type: 'fortune', label: 'Đền Thờ May Mắn (+Loot)' },
-        { type: 'combat', label: 'Đền Thờ Chiến Tranh (Refill)' },
+        { type: 'health', label: 'Đền Thờ Sinh Lực' },
+        { type: 'mana', label: 'Đền Thờ Ma Lực' },
+        { type: 'experience', label: 'Đền Thờ Tri Thức (+KN)' },
+        { type: 'fortune', label: 'Đền Thờ May Mắn (+Đồ)' },
+        { type: 'combat', label: 'Đền Thờ Chiến Tranh (Hồi đầy)' },
       ];
       const pick = shrinePool[Math.floor(Math.random() * shrinePool.length)];
       props.push({
@@ -379,14 +379,19 @@ export function generateDungeonFloor(floorNumber: number): {
       });
     }
 
-    // Spawn Monsters in room
-    const isBossRoom = r === endRoom && (floorNumber === 3 || floorNumber >= 5);
+    // Spawn 1 guardian boss at the exit stairs on every dungeon floor
+    const isBossRoom = r === endRoom;
     if (isBossRoom) {
-      const isDiablo = floorNumber >= 5;
+      const bossArch: MonsterArchetype =
+        floorNumber >= 5
+          ? 'boss_diablo'
+          : floorNumber === 3
+            ? 'boss_andariel'
+            : 'boss_hellhound';
       monsters.push(
         createMonster(
           `boss_${monSeq++}`,
-          isDiablo ? 'boss_diablo' : 'boss_andariel',
+          bossArch,
           'boss',
           floorNumber,
           r.cx + 0.5,
@@ -466,12 +471,13 @@ function createMonster(
     MonsterArchetype,
     { name: string; hp: number; dmg: number; speed: number; range: number; cd: number; el: MonsterEntity['element']; xp: number }
   > = {
-    fallen: { name: 'Fallen Imp', hp: 36, dmg: 6, speed: 3.1, range: 1.15, cd: 1.0, el: 'fire', xp: 24 },
-    zombie: { name: 'Risen Zombie', hp: 62, dmg: 9, speed: 1.65, range: 1.2, cd: 1.35, el: 'wood', xp: 30 },
-    skeleton: { name: 'Skeleton Warrior', hp: 50, dmg: 10, speed: 2.35, range: 1.25, cd: 1.05, el: 'metal', xp: 34 },
-    archer: { name: 'Dark Rogue Archer', hp: 40, dmg: 9, speed: 2.2, range: 6.2, cd: 1.45, el: 'wood', xp: 36 },
-    mage: { name: 'Oblivion Mage', hp: 48, dmg: 12, speed: 1.9, range: 6.8, cd: 1.6, el: 'water', xp: 45 },
-    brute: { name: 'Abyssal Brute', hp: 110, dmg: 15, speed: 1.95, range: 1.45, cd: 1.35, el: 'earth', xp: 62 },
+    fallen: { name: 'Tiểu Quỷ Sa Ngã', hp: 36, dmg: 6, speed: 3.1, range: 1.15, cd: 1.0, el: 'fire', xp: 24 },
+    zombie: { name: 'Thây Ma Trỗi Dậy', hp: 62, dmg: 9, speed: 1.65, range: 1.2, cd: 1.35, el: 'wood', xp: 30 },
+    skeleton: { name: 'Chiến Binh Xương', hp: 50, dmg: 10, speed: 2.35, range: 1.25, cd: 1.05, el: 'metal', xp: 34 },
+    archer: { name: 'Cung Thủ Bóng Tối', hp: 40, dmg: 9, speed: 2.2, range: 6.2, cd: 1.45, el: 'wood', xp: 36 },
+    mage: { name: 'Pháp Sư Lãng Quên', hp: 48, dmg: 12, speed: 1.9, range: 6.8, cd: 1.6, el: 'water', xp: 45 },
+    brute: { name: 'Ác Quỷ Vực Thẳm', hp: 110, dmg: 15, speed: 1.95, range: 1.45, cd: 1.35, el: 'earth', xp: 62 },
+    boss_hellhound: { name: 'Chó Săn Địa Ngục', hp: 280, dmg: 18, speed: 2.55, range: 2.35, cd: 1.15, el: 'fire', xp: 280 },
     boss_andariel: { name: 'Andariel — Nữ Hoàng Độc Mộc', hp: 480, dmg: 22, speed: 2.3, range: 2.2, cd: 1.15, el: 'wood', xp: 420 },
     boss_diablo: { name: 'Diablo — Chúa Tể Liệt Hỏa', hp: 820, dmg: 30, speed: 2.5, range: 2.6, cd: 1.05, el: 'fire', xp: 900 },
   };
@@ -487,7 +493,7 @@ function createMonster(
     const count = rank === 'unique' ? 2 : 1;
     for (let i = 0; i < count; i++) {
       affixes.push(shuffled[i]);
-      if (shuffled[i].includes('Extra Fast')) speedMult = 1.35;
+      if (shuffled[i].includes('Tốc Độ Cao')) speedMult = 1.35;
     }
   }
 

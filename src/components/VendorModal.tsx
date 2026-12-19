@@ -72,13 +72,13 @@ export const VendorModal: React.FC<VendorModalProps> = ({
                   : 'border-[#3a2d1d] bg-[#161316] text-[#a79c84]'
               }`}
             >
-              Waypoint Dịch Chuyển
+              Điểm Dịch Chuyển
             </button>
           </div>
 
           <div className="flex items-center gap-3">
             <span className="font-mono-num text-xs font-bold text-[#facc15] flex items-center gap-1">
-              <Coins className="w-3.5 h-3.5" /> {hero.gold.toLocaleString()} Gold
+              <Coins className="w-3.5 h-3.5" /> {hero.gold.toLocaleString()} Vàng
             </span>
             <button
               type="button"
@@ -108,28 +108,28 @@ export const VendorModal: React.FC<VendorModalProps> = ({
                   onClick={() => onBuyPotion('hp', 30)}
                   className="rounded border border-[#7c3232] bg-[#2a1111] px-2.5 py-1.5 text-xs font-semibold text-[#fca5a5] hover:border-[#ef4444] cursor-pointer whitespace-nowrap"
                 >
-                  +Bình Máu (30g)
+                  +Bình Máu (30 vàng)
                 </button>
                 <button
                   type="button"
                   onClick={() => onBuyPotion('mana', 30)}
                   className="rounded border border-[#1e40af] bg-[#0e1733] px-2.5 py-1.5 text-xs font-semibold text-[#93c5fd] hover:border-[#60a5fa] cursor-pointer whitespace-nowrap"
                 >
-                  +Bình Mana (30g)
+                  +Bình Mana (30 vàng)
                 </button>
                 <button
                   type="button"
                   onClick={() => onBuyPotion('rejuv', 80)}
                   className="rounded border border-[#6b21a8] bg-[#1d0f2e] px-2.5 py-1.5 text-xs font-semibold text-[#e9d5ff] hover:border-[#c084fc] cursor-pointer whitespace-nowrap"
                 >
-                  +Tái Tạo 100% (80g)
+                  +Tái Tạo 100% (80 vàng)
                 </button>
                 <button
                   type="button"
                   onClick={onGambleGear}
                   className="flex items-center gap-1 rounded border border-[#b8924a] bg-[#362819] px-3 py-1.5 text-xs font-bold text-[#fde68a] hover:brightness-115 cursor-pointer whitespace-nowrap"
                 >
-                  <Sparkles className="w-3.5 h-3.5" /> Thử Vận May (220g)
+                  <Sparkles className="w-3.5 h-3.5" /> Thử Vận May (220 vàng)
                 </button>
               </div>
             </div>
@@ -160,7 +160,7 @@ export const VendorModal: React.FC<VendorModalProps> = ({
                           onClick={() => onBuyItem(item)}
                           className="rounded border border-[#8c6838] bg-[#2a2112] px-2.5 py-1 text-[11px] font-mono-num font-bold text-[#facc15] disabled:opacity-40 cursor-pointer whitespace-nowrap shrink-0"
                         >
-                          Mua {price}g
+                          Mua {price} v
                         </button>
                       </div>
                     );
@@ -192,7 +192,7 @@ export const VendorModal: React.FC<VendorModalProps> = ({
                           onClick={() => onSellItem(item.uid)}
                           className="rounded border border-[#4e8a5c] bg-[#142a1b] px-2.5 py-1 text-[11px] font-mono-num font-bold text-[#86efac] hover:brightness-115 cursor-pointer whitespace-nowrap shrink-0"
                         >
-                          Bán +{item.goldValue}g
+                          Bán +{item.goldValue} v
                         </button>
                       </div>
                     ))
@@ -261,9 +261,9 @@ export const VendorModal: React.FC<VendorModalProps> = ({
                   fNum === 0
                     ? 'Tầng 0 · Trại Rogue (An Toàn)'
                     : fNum <= 2
-                      ? `Tầng ${fNum} · Hầm Mộ Cổ (Crypt)`
+                      ? `Tầng ${fNum} · Hầm Mộ Cổ`
                       : fNum <= 4
-                        ? `Tầng ${fNum} · Mê Cung Catacombs`
+                        ? `Tầng ${fNum} · Mê Cung Hầm Sâu`
                         : `Tầng ${fNum} · Thánh Địa Hỗn Mang`;
                 const isHere = currentFloor === fNum;
                 const unlocked = fNum <= hero.maxFloorReached || fNum <= 1;

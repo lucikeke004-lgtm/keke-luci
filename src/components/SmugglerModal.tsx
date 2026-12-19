@@ -30,17 +30,17 @@ export const SmugglerModal: React.FC<SmugglerModalProps> = ({
             </div>
             <div className="min-w-0">
               <h2 className="font-diablo text-sm sm:text-base font-bold text-[#6ee7b7] truncate">
-                Trùm Buôn Lậu — Tuyển Mộ Partner
+                Trùm Buôn Lậu — Tuyển Mộ Đồng Hành
               </h2>
               <p className="text-[11px] text-[#9eb8ac] truncate">
-                Partner có cấp độ, kinh nghiệm, máu, dùng chung túi đồ 200 ô và tự đi theo đánh quái.
+                Đồng Hành có cấp độ, kinh nghiệm, máu, dùng chung túi đồ 200 ô và tự đi theo đánh quái.
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
             <span className="font-mono-num text-xs font-bold text-[#facc15] flex items-center gap-1">
-              <Coins className="w-3.5 h-3.5" /> {hero.gold.toLocaleString()}g
+              <Coins className="w-3.5 h-3.5" /> {hero.gold.toLocaleString()} vàng
             </span>
             <button
               type="button"
@@ -98,7 +98,7 @@ export const SmugglerModal: React.FC<SmugglerModalProps> = ({
                 </p>
 
                 <div className="text-[10px] text-[#94a89e] border-t border-[#23372e] pt-1.5 flex items-center justify-between">
-                  <span>Khởi đầu: Lv.{Math.max(1, hero.level)}</span>
+                  <span>Khởi đầu: Cấp {Math.max(1, hero.level)}</span>
                   <span>Túi chung: 200 ô</span>
                 </div>
 
@@ -121,7 +121,7 @@ export const SmugglerModal: React.FC<SmugglerModalProps> = ({
                         : 'border-[#333] bg-[#1a1a1a] text-[#666] cursor-not-allowed'
                     }`}
                   >
-                    Thuê — {PARTNER_PRICE.toLocaleString()}g
+                    Thuê — {PARTNER_PRICE.toLocaleString()} vàng
                   </button>
                 )}
               </div>
@@ -132,14 +132,14 @@ export const SmugglerModal: React.FC<SmugglerModalProps> = ({
         {(hero.partners?.length ?? 0) > 0 && (
           <div className="mt-3 flex items-center justify-between rounded border border-[#264236] bg-[#111917] px-3 py-2">
             <span className="text-xs text-[#a7f3d0]">
-              Đang đồng hành: <strong>{hero.partners?.length}</strong>/3 Partner (đã hồi đầy máu miễn phí tại trại).
+              Đang đồng hành: <strong>{hero.partners?.length}</strong>/3 Đồng Hành (đã hồi đầy máu miễn phí tại trại).
             </span>
             <button
               type="button"
               onClick={onOpenPartnerPanel}
               className="rounded border border-[#34d399] bg-[#0b2e22] px-3 py-1 text-xs font-bold text-[#a7f3d0] hover:brightness-115 cursor-pointer whitespace-nowrap"
             >
-              Quản Lý Partner [P]
+              Quản Lý Đồng Hành [P]
             </button>
           </div>
         )}
