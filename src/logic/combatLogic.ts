@@ -186,6 +186,25 @@ export function grantXp(
   }
 }
 
+export function grantBossPetXp(world: SimWorld, xpGain: number): void {
+  const share = Math.max(1, Math.round(xpGain * 0.85));
+  for (const min of world.minions) {
+    if (min.kind !== 'boss_pet') continue;
+    min.xp = (min.xp ?? 0) + share;
+    min.xpToNext = min.xpToNext ?? Math.round(120 * Math.pow(1.38, Math.max(0, (min.level ?? 1) - 1)));
+    while (min.xp >= min.xpToNext) {
+      min.xp -= min.xpToNext;
+      min.level = (min.level ?? 1) + 1;
+      min.xpToNext = Math.round(min.xpToNext * 1.38);
+      min.maxHp = Math.round(min.maxHp * 1.18 + 35);
+      min.hp = min.maxHp;
+      min.dmg = Math.round(min.dmg * 1.15 + 4);
+      spawnParticles(world, min.x, min.y, '#fbbf24', 16, true);
+      addFloatingText(world, min.x, min.y, `${min.name} CẤP ${min.level}!`, '#fde047', true);
+    }
+  }
+}
+
 export function damageMonster(
   world: SimWorld,
   hero: HeroState,
@@ -225,7 +244,8 @@ export function damageMonster(
   if (m.hp <= 0) {
     m.hp = 0;
     m.dead = true;
-    m.corpseTimer = 25;
+    m.corpseTimer = m.rank === 'boss' ? 999999 : 5;
+    m.respawnTimer = m.rank === 'boss' ? undefined : 120;
     hero.kills += 1;
     if (m.rank === 'champion' || m.rank === 'unique') hero.elitesKilled += 1;
     if (m.rank === 'boss') hero.bossesKilled += 1;
@@ -233,6 +253,7 @@ export function damageMonster(
     spawnParticles(world, m.x, m.y, '#dc2626', 14, false);
     grantXp(world, hero, m.xpReward, callbacks);
     grantPartnerXp(world, hero, m.xpReward, callbacks);
+    grantBossPetXp(world, m.xpReward);
     dropLootFromSource(
       world,
       hero,
@@ -378,9 +399,86 @@ export function castSkillAt(
   }
 
   if (skill.type === 'summon') {
+    if (skill.id === 'skill_domination') {
+      let bestIdx = -1;
+      let bestD = Infinity;
+      for (let i = 0; i < world.monsters.length; i++) {
+        const m = world.monsters[i];
+        if (!m.dead || m.rank !== 'boss' || m.corpseExploded) continue;
+        const dCursor = Math.hypot(m.x - targetX, m.y - targetY);
+        const dHero = Math.hypot(m.x - hero.x, m.y - hero.y);
+        const d = Math.min(dCursor, dHero);
+        if (d <= 9.5 && dCursor < bestD) {
+          bestD = dCursor;
+          bestIdx = i;
+        }
+      }
+      if (bestIdx === -1) {
+        addFloatingText(world, hero.x, hero.y, 'Cần xác Boss!', '#fca5a5');
+        callbacks.showNotice('Kỹ năng Khống Chế chỉ sử dụng được lên xác Boss!');
+        hero.mana += skill.manaCost;
+        hero.skillCooldowns[skillId] = 0;
+        return;
+      }
+
+      const [corpse] = world.monsters.splice(bestIdx, 1);
+      const maxPets = 1 + Math.floor(rank / 3);
+      const existingPets = world.minions.filter((min) => min.kind === 'boss_pet');
+      if (existingPets.length >= maxPets) {
+        const oldestId = existingPets[0].id;
+        const rmIdx = world.minions.findIndex((min) => min.id === oldestId);
+        if (rmIdx !== -1) world.minions.splice(rmIdx, 1);
+      }
+
+      const spawnSpot = isTileWalkable(world.floor, corpse.x, corpse.y)
+        ? { x: corpse.x, y: corpse.y }
+        : findWalkableSpotNear(world.floor, hero.x, hero.y, 0.7, 1.8);
+      const petLevel = Math.max(1, corpse.level);
+      const petMaxHp = Math.round(corpse.maxHp * (0.9 + rank * 0.12));
+      const petDmg = Math.round((corpse.maxDmg * 0.85 + rank * 8) * (1 + derived.spellPowerPct / 200));
+
+      world.minions.push({
+        id: nextUid('bpet'),
+        kind: 'boss_pet',
+        archetype: corpse.archetype,
+        name: corpse.name,
+        level: petLevel,
+        xp: 0,
+        xpToNext: Math.round(120 * Math.pow(1.38, Math.max(0, petLevel - 1))),
+        element: corpse.element,
+        x: spawnSpot.x,
+        y: spawnSpot.y,
+        dir: hero.dir,
+        state: 'follow',
+        hp: petMaxHp,
+        maxHp: petMaxHp,
+        dmg: petDmg,
+        attackTimer: 0,
+        animTime: 0,
+        attackAnim: 0,
+        hurtFlash: 0,
+        path: [],
+        repathTimer: 0,
+        stuckTimer: 0,
+        lastX: spawnSpot.x,
+        lastY: spawnSpot.y,
+      });
+
+      hero.buffAnimTimer = D2_BUFF_SECONDS;
+      audioFX.playSpell('fire');
+      spawnParticles(world, spawnSpot.x, spawnSpot.y, '#f97316', 28, true);
+      spawnParticles(world, spawnSpot.x, spawnSpot.y, '#fde047', 16, true);
+      addFloatingText(world, spawnSpot.x, spawnSpot.y, 'KHỐNG CHẾ!', '#fde047', true);
+      callbacks.showNotice(`Đã thu phục ${corpse.name} thành Thú Triệu Hồi (Cấp ${petLevel})!`);
+      callbacks.syncUI();
+      return;
+    }
+
     const maxSkels = 2 + Math.floor(rank / 2);
-    if (world.minions.length >= maxSkels) {
-      world.minions.shift();
+    const skelCount = world.minions.filter((min) => min.kind !== 'boss_pet').length;
+    if (skelCount >= maxSkels) {
+      const oldestSkelIdx = world.minions.findIndex((min) => min.kind !== 'boss_pet');
+      if (oldestSkelIdx !== -1) world.minions.splice(oldestSkelIdx, 1);
     }
     const spawnSpot = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.55, 1.45);
     world.minions.push({
@@ -427,7 +525,7 @@ export function castSkillAt(
       let corpse: MonsterEntity | null = null;
       let bestD = 7.5;
       for (const m of world.monsters) {
-        if (m.dead && !m.corpseExploded) {
+        if (m.dead && m.rank !== 'boss' && !m.corpseExploded && m.corpseTimer > 0) {
           const d = Math.hypot(m.x - targetX, m.y - targetY);
           if (d < bestD) {
             bestD = d;

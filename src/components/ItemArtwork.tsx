@@ -1,5 +1,6 @@
 import React from 'react';
 import itemsAtlasUrl from '../assets/images/items_atlas.png';
+import linhCauUrl from '../assets/images/linh_cau.png';
 import { EquipSlot, GameItem } from '../types/game';
 
 /**
@@ -283,6 +284,17 @@ export const GameItemIcon: React.FC<{ item: GameItem; className?: string }> = ({
   item,
   className = 'w-8 h-8',
 }) => {
+  const tpl = item.templateId || '';
+  if (tpl === 'eldritch_orb' || tpl === 'the_oculus' || item.offhandVisual === 'orb') {
+    return (
+      <img
+        src={linhCauUrl}
+        alt={item.name}
+        className={`inline-block shrink-0 object-contain ${className}`}
+      />
+    );
+  }
+
   const { row, col, filter } = resolveItemAtlasSlot(item);
   const posX = (col / (ATLAS_COLS - 1)) * 100;
   const posY = (row / (ATLAS_ROWS - 1)) * 100;

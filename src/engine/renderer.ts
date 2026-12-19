@@ -249,7 +249,7 @@ export function renderIsometricWorld(input: RenderFrameInput): LootHitbox[] {
     const ty = Math.floor(m.y);
     const isVis = floor.visible[ty]?.[tx];
     if (!isVis) continue;
-    if (m.dead && m.corpseExploded) continue;
+    if (m.dead && (m.corpseExploded || m.corpseTimer <= 0)) continue;
     const { sx, sy } = worldToScreen(m.x, m.y, camX, camY, width, height);
     const hovered = hoveredMonsterId === m.id;
     drawables.push({

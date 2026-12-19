@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Backpack,
   Compass,
+  Crown,
   Flame,
   Footprints,
   Gamepad2,
@@ -72,6 +73,8 @@ export function renderSkillIcon(iconKey: string, className = 'w-5 h-5') {
       return <Shield className={className} />;
     case 'wind':
       return <Wind className={className} />;
+    case 'crown':
+      return <Crown className={className} />;
     default:
       return <Sparkles className={className} />;
   }

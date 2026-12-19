@@ -322,10 +322,29 @@ export const SKILLS: SkillDefinition[] = [
     iconKey: 'wind',
     color: '#22c55e',
   },
+  // ================= UNIVERSAL =================
+  {
+    id: 'skill_domination',
+    heroClass: 'all',
+    name: 'Khống Chế',
+    branch: 'Triệu Hồi',
+    description:
+      'Chỉ sử dụng lên xác Boss. Thu phục Boss thành Thú Triệu Hồi chiến đấu bên cạnh bạn, có thanh máu & cấp độ riêng.',
+    type: 'summon',
+    element: 'earth',
+    manaCost: 20,
+    cooldown: 5.0,
+    reqLevel: 1,
+    maxRank: 10,
+    canLeftClick: false,
+    canRightClick: true,
+    iconKey: 'crown',
+    color: '#f97316',
+  },
 ];
 
 export function getClassSkills(heroClass: HeroClass): SkillDefinition[] {
-  return SKILLS.filter((s) => s.heroClass === heroClass);
+  return SKILLS.filter((s) => s.heroClass === heroClass || s.heroClass === 'all');
 }
 
 export function getSkillById(id: string): SkillDefinition | undefined {

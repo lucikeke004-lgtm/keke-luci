@@ -119,6 +119,32 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
     hero.hp = Math.min(derived.maxHp, hero.hp + 8 * dt);
   }
 
+  // Every 10s: Hero, Partners, Skeletons, and Summoned Boss Pets regenerate 1% max HP (and Hero 1% max Mana)
+  world.regenTick = (world.regenTick ?? 0) + dt;
+  if (world.regenTick >= 10) {
+    world.regenTick -= 10;
+    const hpGain = derived.maxHp * 0.01;
+    const manaGain = derived.maxMana * 0.01;
+    const healedHero = hero.hp < derived.maxHp || hero.mana < derived.maxMana;
+    hero.hp = Math.min(derived.maxHp, hero.hp + hpGain);
+    hero.mana = Math.min(derived.maxMana, hero.mana + manaGain);
+    if (healedHero) {
+      addFloatingText(world, hero.x, hero.y, '+1% HP/MP', '#4ade80');
+    }
+    if (hero.partners) {
+      for (const pt of hero.partners) {
+        if (!pt.dead && pt.hp > 0 && pt.hp < pt.maxHp) {
+          pt.hp = Math.min(pt.maxHp, pt.hp + pt.maxHp * 0.01);
+        }
+      }
+    }
+    for (const min of world.minions) {
+      if (min.hp > 0 && min.hp < min.maxHp) {
+        min.hp = Math.min(min.maxHp, min.hp + min.maxHp * 0.01);
+      }
+    }
+  }
+
   // Hold Left Mouse to steer smoothly toward cursor (with A* wall avoidance)
   if (world.mouseLeftDown && !world.shiftDown && !world.targetMonsterId && activePanel === 'none') {
     const { wx, wy } = screenToWorld(
@@ -444,12 +470,12 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
       min.stuckTimer = 0;
     }
 
-    // 2. Hero Leash / Catch-up Teleport when hero moves away (normal radius)
+    // 2. Hero Leash / Catch-up Teleport when hero moves away (tight radius)
     const heroDx = hero.x - min.x;
     const heroDy = hero.y - min.y;
     const distHero = Math.hypot(heroDx, heroDy);
-    if (distHero > 16.0) {
-      const spot = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.6, 1.55);
+    if (distHero > 7.5) {
+      const spot = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.5, 1.35);
       min.x = spot.x;
       min.y = spot.y;
       min.path = [];
@@ -461,7 +487,7 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
       continue;
     }
 
-    // 3. Proactive target acquisition (normal radius around hero)
+    // 3. Proactive target acquisition (tight radius around hero)
     let nearest: MonsterEntity | null = null;
     let bestScore = Infinity;
     let bestDist = 0;
@@ -469,11 +495,11 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
       if (m.dead) continue;
       const d = Math.hypot(m.x - min.x, m.y - min.y);
       const mHeroDist = Math.hypot(m.x - hero.x, m.y - hero.y);
-      if (mHeroDist > 13.5 && d > 11.5) continue;
+      if (mHeroDist > 5.8 || d > 5.2) continue;
 
       const los = hasClearLineOfSight(world.floor, min.x, min.y, m.x, m.y, 0.16);
       // Allow pathing around pillars/corners for nearby targets around hero
-      if (!los && d > 10.5) continue;
+      if (!los && d > 4.2) continue;
       const score = d + mHeroDist * 0.35 + (los ? 0 : 2.2);
       if (score < bestScore) {
         bestScore = score;
@@ -495,19 +521,55 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
       const dx = nearest.x - min.x;
       const dy = nearest.y - min.y;
       min.dir = vectorToDir8(dx, dy);
-      if (bestDist <= 1.45) {
+      const isBossPet = min.kind === 'boss_pet';
+      const atkRange = isBossPet
+        ? min.archetype === 'boss_diablo'
+          ? 4.8
+          : 2.1
+        : 1.45;
+      if (bestDist <= atkRange) {
         inMeleeRange = true;
         min.path = [];
         min.stuckTimer = 0;
         if (min.attackTimer <= 0) {
-          min.attackTimer = D2_MINION_COOLDOWN_SECONDS;
+          min.attackTimer = isBossPet ? 0.95 : D2_MINION_COOLDOWN_SECONDS;
           min.attackAnim = D2_MINION_ATK_SECONDS;
-          damageMonster(world, hero, nearest, min.dmg, 'physical', false, callbacks);
+          if (isBossPet && min.archetype === 'boss_diablo' && bestDist > 2.2) {
+            const ang = Math.atan2(dy, dx);
+            world.projectiles.push({
+              id: nextUid('bp'),
+              fromPlayer: true,
+              x: min.x,
+              y: min.y,
+              vx: Math.cos(ang) * 10.5,
+              vy: Math.sin(ang) * 10.5,
+              radius: 0.55,
+              minDmg: Math.round(min.dmg * 0.9),
+              maxDmg: Math.round(min.dmg * 1.15),
+              element: min.element ?? 'fire',
+              life: 1.2,
+              maxLife: 1.2,
+              pierce: true,
+              hitIds: [],
+              visual: 'fireball',
+              angle: ang,
+            });
+          } else {
+            damageMonster(
+              world,
+              hero,
+              nearest,
+              min.dmg,
+              min.element ?? 'physical',
+              false,
+              callbacks
+            );
+          }
         }
       } else {
         goalX = nearest.x;
         goalY = nearest.y;
-        moveSpeed = 5.35;
+        moveSpeed = isBossPet ? 5.1 : 5.35;
         shouldMove = true;
       }
     } else {
@@ -515,11 +577,11 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
       const count = Math.max(1, world.minions.length);
       const orbitDir = i % 2 === 0 ? 1 : -1;
       const orbitAngle = min.animTime * 0.92 * orbitDir + (i * Math.PI * 2) / count;
-      const orbitR = 1.55 + 0.45 * Math.sin(min.animTime * 0.78 + i * 1.7);
+      const orbitR = 1.15 + 0.28 * Math.sin(min.animTime * 0.78 + i * 1.7);
       let px = hero.x + Math.cos(orbitAngle) * orbitR;
       let py = hero.y + Math.sin(orbitAngle) * orbitR;
       if (!isTileWalkable(world.floor, px, py)) {
-        const safe = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.75, 2.0);
+        const safe = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.6, 1.6);
         px = safe.x;
         py = safe.y;
       }
@@ -649,12 +711,48 @@ export function stepWorldSimulation(input: SimulationStepInput): DerivedStats {
   // Partner AI (Paladin / Sorceress / Necromancer hired from Trùm Buôn Lậu)
   tickPartners(world, hero, dt, callbacks, damageMonster);
 
-  // Monster AI
+  // Keep dead corpses for 5s (boss corpses stay until summoned via Khống Chế); respawn non-boss monsters 120s after death
   for (const m of world.monsters) {
-    if (m.dead) {
-      if (m.corpseTimer > 0) m.corpseTimer = Math.max(0, m.corpseTimer - dt);
+    if (!m.dead) continue;
+    if (m.rank === 'boss') {
+      m.corpseTimer = Math.max(1, m.corpseTimer - dt);
       continue;
     }
+    if (m.corpseTimer > 0) {
+      m.corpseTimer = Math.max(0, m.corpseTimer - dt);
+    }
+    if (typeof m.respawnTimer === 'number' && m.respawnTimer > 0) {
+      m.respawnTimer = Math.max(0, m.respawnTimer - dt);
+      if (m.respawnTimer <= 0) {
+        const spot = isTileWalkable(world.floor, m.homeX, m.homeY)
+          ? { x: m.homeX, y: m.homeY }
+          : findWalkableSpotNear(world.floor, m.homeX, m.homeY, 0, 2.0);
+        m.x = spot.x;
+        m.y = spot.y;
+        m.hp = m.maxHp;
+        m.dead = false;
+        m.alerted = false;
+        m.corpseTimer = 0;
+        m.corpseExploded = false;
+        m.respawnTimer = undefined;
+        m.hurtFlash = 0;
+        m.attackAnim = 0;
+        m.attackTimer = 0;
+        m.chilledTimer = 0;
+        m.poisonTimer = 0;
+        m.cursedTimer = 0;
+        const tx = Math.floor(m.x);
+        const ty = Math.floor(m.y);
+        if (world.floor.visible[ty]?.[tx]) {
+          spawnParticles(world, m.x, m.y, '#94a3b8', 10);
+        }
+      }
+    }
+  }
+
+  // Monster AI
+  for (const m of world.monsters) {
+    if (m.dead) continue;
     m.animTime += dt;
     if (m.hurtFlash > 0) m.hurtFlash = Math.max(0, m.hurtFlash - dt);
     if (m.attackAnim > 0) m.attackAnim = Math.max(0, m.attackAnim - dt);

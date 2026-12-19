@@ -7,7 +7,6 @@ import {
   Coins,
   Crown,
   FlaskConical,
-  Heart,
   Shield,
   Sword,
   Trash2,
@@ -15,7 +14,6 @@ import {
 } from 'lucide-react';
 import { getSkinById } from '../data/characterSkins';
 import { getRarityColor, getRarityLabel, MAX_INVENTORY_SIZE } from '../data/items';
-import { PARTNER_REVIVE_COST, computePartnerStats } from '../logic/partnerLogic';
 import { DerivedStats, EquipSlot, GameItem, HeroState } from '../types/game';
 import { EmptySlotSilhouette, GameItemIcon, PaperdollSilhouetteBackdrop } from './ItemArtwork';
 
@@ -57,12 +55,10 @@ const SLOT_LABELS: Record<EquipSlot, string> = {
 export const InventoryPanel: React.FC<InventoryPanelProps> = ({
   hero,
   derived,
-  inTown = false,
   onEquipItem,
   onUnequipSlot,
   onEquipPartnerItem,
   onUnequipPartnerSlot,
-  onRevivePartner,
   onUseConsumable,
   onUseBeltSlot,
   onSocketItem,
@@ -83,7 +79,6 @@ export const InventoryPanel: React.FC<InventoryPanelProps> = ({
   const activeEquipment = activePartner ? activePartner.equipment : hero.equipment;
   const heroSkin = getSkinById(hero.skinId, hero.heroClass);
   const heroPortrait = hero.customPortraitUrl || heroSkin.portraitUrl;
-  const activePartnerStats = activePartner ? computePartnerStats(activePartner) : null;
 
   const isUsableByPartner = (item: GameItem): boolean =>
     item.category !== 'socketable' && (item.category !== 'potion' || item.potionType === 'hp');
@@ -433,37 +428,9 @@ export const InventoryPanel: React.FC<InventoryPanelProps> = ({
 
         {/* Side-by-side Split on BOTH Mobile and PC */}
         <div className="grid grid-cols-[auto_1fr] gap-1.5 sm:gap-2.5 items-stretch min-h-0">
-          {/* LEFT PANE: Equipment Paperdoll with Silhouette & Belt Pouches (Hero) or Partner Stats */}
+          {/* LEFT PANE: Equipment Paperdoll with Silhouette & Belt Pouches */}
           <div className="relative overflow-hidden rounded-[4px] border border-[#3a4b6b] bg-[#0c1629] px-2 sm:px-3.5 py-2 sm:py-3 flex flex-col justify-center">
             <PaperdollSilhouetteBackdrop />
-
-            {activePartner && activePartnerStats && (
-              <div className="relative z-10 mb-1.5 flex flex-col items-center gap-0.5 rounded-[3px] border border-[#2c3c59] bg-[#091224]/85 px-1.5 py-1 text-[9px] font-mono-num">
-                <div className="flex items-center gap-1.5 w-full justify-between">
-                  <span className="flex items-center gap-0.5 text-[#bae6fd]">
-                    <Heart className="w-2.5 h-2.5 text-[#38bdf8] shrink-0" />
-                    {Math.round(activePartner.hp)}/{activePartnerStats.maxHp}
-                  </span>
-                  <span className="text-[#fde68a]">ST {activePartnerStats.minDmg}-{activePartnerStats.maxDmg}</span>
-                </div>
-                <div className="flex items-center gap-1.5 w-full justify-between">
-                  <span className="text-[#cbd5e1]">Thủ {activePartnerStats.defense}</span>
-                  {(activePartner.dead || activePartner.hp < activePartnerStats.maxHp) && onRevivePartner && (
-                    <button
-                      type="button"
-                      onClick={() => onRevivePartner(activePartner.id, inTown || !activePartner.dead)}
-                      className="rounded border border-[#4ade80]/70 bg-[#11311f] px-1 py-0.5 text-[8px] font-bold text-[#bbf7d0] hover:brightness-115 cursor-pointer"
-                    >
-                      {activePartner.dead
-                        ? inTown
-                          ? 'Hồi sinh (0v)'
-                          : `Hồi sinh (${PARTNER_REVIVE_COST}v)`
-                        : 'Hồi máu'}
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
 
             <div className="relative z-10 flex flex-col gap-1.5 sm:gap-2.5 items-center justify-center">
               {/* Row 1: Amulet | Helm | Gloves */}

@@ -1,5 +1,7 @@
+import archerSheetUrl from '../assets/images/archer_sheet.png';
 import fallenSheetUrl from '../assets/images/fallen_sheet.png';
 import hellhoundSheetUrl from '../assets/images/hellhound_sheet.png';
+import lordOfTerrorSheetUrl from '../assets/images/lordofterror_sheet.png';
 import skeletonSheetUrl from '../assets/images/skeleton_sheet.png';
 import {
   D2_MINION_ATK_SECONDS,
@@ -48,6 +50,34 @@ const HELLHOUND_SHEET = {
   die: { row: 3, frames: 8, frameSec: 0.14 },
 } as const;
 
+const LORDOFTERROR_SHEET = {
+  url: lordOfTerrorSheetUrl,
+  cellW: 180,
+  cellH: 124,
+  anchorX: 76,
+  anchorY: 114,
+  idle: { row: 0, frames: 6, fps: 6.5 },
+  walk: { row: 1, frames: 6, fps: 8.5 },
+  attack: { row: 2, frames: 7, fps: 12.0 },
+  cast: { row: 3, frames: 7, fps: 9.0 },
+  fireBreath: { row: 4, frames: 6, fps: 10.5 },
+  hurt: { row: 5, frames: 5, fps: 10.0 },
+  die: { row: 6, frames: 8, frameSec: 0.15 },
+} as const;
+
+const ARCHER_SHEET = {
+  url: archerSheetUrl,
+  cellW: 148,
+  cellH: 128,
+  anchorX: 62,
+  anchorY: 118,
+  idle: { row: 0, frames: 6, fps: 6.0 },
+  walk: { row: 1, frames: 6, fps: 9.0 },
+  attack: { row: 2, frames: 8, fps: 12.0 },
+  hurt: { row: 4, frames: 5, fps: 10.0 },
+  die: { row: 5, frames: 8, frameSec: 0.14 },
+} as const;
+
 export function drawMonster25D(
   ctx: CanvasRenderingContext2D,
   m: MonsterEntity,
@@ -59,11 +89,49 @@ export function drawMonster25D(
   ctx.save();
 
   if (m.dead) {
+    if (m.archetype === 'boss_diablo') {
+      const sheet = getProcessedSpriteSheet(LORDOFTERROR_SHEET.url);
+      if (sheet) {
+        const flip: 1 | -1 = m.dir === 1 || m.dir === 2 || m.dir === 3 ? -1 : 1;
+        const elapsed = Math.max(0, 999999 - m.corpseTimer);
+        const dieFrame = Math.min(
+          LORDOFTERROR_SHEET.die.frames - 1,
+          Math.floor(elapsed / LORDOFTERROR_SHEET.die.frameSec)
+        );
+        const targetH = 148;
+        const sc = targetH / LORDOFTERROR_SHEET.cellH;
+        const drawW = LORDOFTERROR_SHEET.cellW * sc;
+        const drawH = targetH;
+        ctx.save();
+        ctx.translate(sx, sy + 6);
+        ctx.scale(flip, 1);
+        ctx.drawImage(
+          sheet.canvas,
+          dieFrame * LORDOFTERROR_SHEET.cellW,
+          LORDOFTERROR_SHEET.die.row * LORDOFTERROR_SHEET.cellH,
+          LORDOFTERROR_SHEET.cellW,
+          LORDOFTERROR_SHEET.cellH,
+          -LORDOFTERROR_SHEET.anchorX * sc,
+          -LORDOFTERROR_SHEET.anchorY * sc,
+          drawW,
+          drawH
+        );
+        ctx.restore();
+        if (hovered) {
+          ctx.font = '700 10px "Inter", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#fde68a';
+          ctx.fillText('Xác Boss — Dùng Khống Chế', sx, sy - 42);
+        }
+        ctx.restore();
+        return;
+      }
+    }
     if (m.archetype === 'boss_hellhound') {
       const sheet = getProcessedSpriteSheet(HELLHOUND_SHEET.url);
       if (sheet) {
         const flip: 1 | -1 = m.dir === 1 || m.dir === 2 || m.dir === 3 ? -1 : 1;
-        const elapsed = Math.max(0, 25 - m.corpseTimer);
+        const elapsed = Math.max(0, 999999 - m.corpseTimer);
         const dieFrame = Math.min(
           HELLHOUND_SHEET.die.frames - 1,
           Math.floor(elapsed / HELLHOUND_SHEET.die.frameSec)
@@ -75,7 +143,6 @@ export function drawMonster25D(
         ctx.save();
         ctx.translate(sx, sy + 6);
         ctx.scale(flip, 1);
-        ctx.globalAlpha = dieFrame === HELLHOUND_SHEET.die.frames - 1 ? 0.88 : 1;
         ctx.drawImage(
           sheet.canvas,
           dieFrame * HELLHOUND_SHEET.cellW,
@@ -88,6 +155,44 @@ export function drawMonster25D(
           drawH
         );
         ctx.restore();
+        if (hovered) {
+          ctx.font = '700 10px "Inter", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#fde68a';
+          ctx.fillText('Xác Boss — Dùng Khống Chế', sx, sy - 40);
+        }
+        ctx.restore();
+        return;
+      }
+    }
+    if (m.archetype === 'archer') {
+      const sheet = getProcessedSpriteSheet(ARCHER_SHEET.url);
+      if (sheet) {
+        const flip: 1 | -1 = m.dir === 1 || m.dir === 2 || m.dir === 3 ? -1 : 1;
+        const elapsed = Math.max(0, 5 - m.corpseTimer);
+        const dieFrame = Math.min(
+          ARCHER_SHEET.die.frames - 1,
+          Math.floor(elapsed / ARCHER_SHEET.die.frameSec)
+        );
+        const targetH = 98;
+        const sc = targetH / ARCHER_SHEET.cellH;
+        const fade = m.corpseTimer < 1 ? Math.max(0, m.corpseTimer) : 1;
+        ctx.save();
+        ctx.translate(sx, sy + 2);
+        ctx.scale(flip, 1);
+        ctx.globalAlpha = (dieFrame === ARCHER_SHEET.die.frames - 1 ? 0.88 : 1) * fade;
+        ctx.drawImage(
+          sheet.canvas,
+          dieFrame * ARCHER_SHEET.cellW,
+          ARCHER_SHEET.die.row * ARCHER_SHEET.cellH,
+          ARCHER_SHEET.cellW,
+          ARCHER_SHEET.cellH,
+          -ARCHER_SHEET.anchorX * sc,
+          -ARCHER_SHEET.anchorY * sc,
+          ARCHER_SHEET.cellW * sc,
+          targetH
+        );
+        ctx.restore();
         ctx.restore();
         return;
       }
@@ -97,7 +202,7 @@ export function drawMonster25D(
       const sheet = getProcessedSpriteSheet(sheetCfg.url);
       if (sheet) {
         const dirRow = Math.max(0, Math.min(7, m.dir));
-        const elapsed = Math.max(0, 25 - m.corpseTimer);
+        const elapsed = Math.max(0, 5 - m.corpseTimer);
         const dieFrame = Math.min(
           sheetCfg.die.frames - 1,
           Math.floor(elapsed / sheetCfg.die.frameSec)
@@ -107,7 +212,8 @@ export function drawMonster25D(
         const sc = targetH / sheetCfg.cellH;
         const drawW = sheetCfg.cellW * sc;
         const drawH = targetH;
-        ctx.globalAlpha = dieFrame === sheetCfg.die.frames - 1 ? 0.88 : 1;
+        const fade = m.corpseTimer < 1 ? Math.max(0, m.corpseTimer) : 1;
+        ctx.globalAlpha = (dieFrame === sheetCfg.die.frames - 1 ? 0.88 : 1) * fade;
         ctx.drawImage(
           sheet.canvas,
           srcCol * sheetCfg.cellW,
@@ -196,6 +302,79 @@ export function drawMonster25D(
   ctx.ellipse(sx + lungeX * 0.5, sy + 2, 14 * scale, 7 * scale, 0, 0, Math.PI * 2);
   ctx.fill();
 
+  // Boss Lord of Terror (Diablo) 7-row x 8-col sprite sheet renderer
+  if (m.archetype === 'boss_diablo') {
+    const sheet = getProcessedSpriteSheet(LORDOFTERROR_SHEET.url);
+    if (sheet) {
+      let clip: { row: number; frames: number; fps: number } = LORDOFTERROR_SHEET.idle;
+      let frameCol = 0;
+      if (m.hurtFlash > 0) {
+        clip = LORDOFTERROR_SHEET.hurt;
+        frameCol = Math.floor(m.animTime * clip.fps) % clip.frames;
+      } else if (isAttacking) {
+        clip = Math.floor(m.animTime * 0.5) % 2 === 0
+          ? LORDOFTERROR_SHEET.fireBreath
+          : LORDOFTERROR_SHEET.attack;
+        frameCol = Math.min(clip.frames - 1, Math.floor(atkProg * clip.frames));
+      } else if (m.alerted) {
+        clip = LORDOFTERROR_SHEET.walk;
+        frameCol = Math.floor(m.animTime * clip.fps) % clip.frames;
+      } else {
+        clip = LORDOFTERROR_SHEET.idle;
+        frameCol = Math.floor((m.animTime + time * 0.15) * clip.fps) % clip.frames;
+      }
+
+      const targetH = 156;
+      const sc = targetH / LORDOFTERROR_SHEET.cellH;
+      const drawW = LORDOFTERROR_SHEET.cellW * sc;
+      const drawH = targetH;
+
+      ctx.save();
+      ctx.translate(sx, sy + 6);
+      ctx.scale(flip, 1);
+      if (m.poisonTimer > 0) {
+        ctx.filter = 'hue-rotate(55deg) saturate(1.25)';
+      } else if (m.chilledTimer > 0) {
+        ctx.filter = 'hue-rotate(155deg) saturate(1.35) brightness(1.08)';
+      }
+      ctx.drawImage(
+        m.hurtFlash > 0 ? sheet.hitCanvas : sheet.canvas,
+        frameCol * LORDOFTERROR_SHEET.cellW,
+        clip.row * LORDOFTERROR_SHEET.cellH,
+        LORDOFTERROR_SHEET.cellW,
+        LORDOFTERROR_SHEET.cellH,
+        -LORDOFTERROR_SHEET.anchorX * sc,
+        -LORDOFTERROR_SHEET.anchorY * sc,
+        drawW,
+        drawH
+      );
+      ctx.restore();
+
+      const barY = sy - 150;
+      if (m.cursedTimer > 0) {
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sx, barY + 2, 8, time * 3, time * 3 + Math.PI * 1.65);
+        ctx.stroke();
+      }
+      const bw = 78;
+      ctx.fillStyle = 'rgba(0,0,0,0.92)';
+      ctx.fillRect(sx - bw / 2 - 1, barY, bw + 2, 8);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(sx - bw / 2, barY + 1, bw * Math.max(0, m.hp / m.maxHp), 6);
+      ctx.font = '700 11px "Inter", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(0,0,0,0.9)';
+      ctx.fillText(m.name, sx + 1, barY - 4);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText(m.name, sx, barY - 5);
+
+      ctx.restore();
+      return;
+    }
+  }
+
   // Boss Hellhound 4-row x 8-col sprite sheet renderer
   if (m.archetype === 'boss_hellhound') {
     const sheet = getProcessedSpriteSheet(HELLHOUND_SHEET.url);
@@ -258,6 +437,73 @@ export function drawMonster25D(
       ctx.fillText(m.name, sx + 1, barY - 4);
       ctx.fillStyle = '#fed7aa';
       ctx.fillText(m.name, sx, barY - 5);
+
+      ctx.restore();
+      return;
+    }
+  }
+
+  // Ranged Skeleton Archer 6-row x 8-col sprite sheet renderer
+  if (m.archetype === 'archer') {
+    const sheet = getProcessedSpriteSheet(ARCHER_SHEET.url);
+    if (sheet) {
+      let clip: { row: number; frames: number; fps: number } = ARCHER_SHEET.idle;
+      let frameCol = 0;
+      if (m.hurtFlash > 0) {
+        clip = ARCHER_SHEET.hurt;
+        frameCol = Math.floor(m.animTime * clip.fps) % clip.frames;
+      } else if (isAttacking) {
+        clip = ARCHER_SHEET.attack;
+        frameCol = Math.min(clip.frames - 1, Math.floor(atkProg * clip.frames));
+      } else if (m.alerted) {
+        clip = ARCHER_SHEET.walk;
+        frameCol = Math.floor(m.animTime * clip.fps) % clip.frames;
+      } else {
+        clip = ARCHER_SHEET.idle;
+        frameCol = Math.floor((m.animTime + time * 0.15) * clip.fps) % clip.frames;
+      }
+
+      const targetH = 102 * scale;
+      const sc = targetH / ARCHER_SHEET.cellH;
+      const drawW = ARCHER_SHEET.cellW * sc;
+      const drawH = targetH;
+
+      ctx.save();
+      ctx.translate(sx, sy + 2);
+      ctx.scale(flip, 1);
+      if (m.poisonTimer > 0) {
+        ctx.filter = 'hue-rotate(55deg) saturate(1.25)';
+      } else if (m.chilledTimer > 0) {
+        ctx.filter = 'hue-rotate(155deg) saturate(1.35) brightness(1.08)';
+      }
+      ctx.drawImage(
+        m.hurtFlash > 0 ? sheet.hitCanvas : sheet.canvas,
+        frameCol * ARCHER_SHEET.cellW,
+        clip.row * ARCHER_SHEET.cellH,
+        ARCHER_SHEET.cellW,
+        ARCHER_SHEET.cellH,
+        -ARCHER_SHEET.anchorX * sc,
+        -ARCHER_SHEET.anchorY * sc,
+        drawW,
+        drawH
+      );
+      ctx.restore();
+
+      const barY = sy - 92 * scale;
+      if (m.cursedTimer > 0) {
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(sx, barY + 2, 6.5, time * 3, time * 3 + Math.PI * 1.65);
+        ctx.stroke();
+      }
+      if (m.hp < m.maxHp || hovered || m.rank !== 'normal') {
+        const bw = m.rank === 'boss' ? 56 : 38;
+        ctx.fillStyle = 'rgba(0,0,0,0.88)';
+        ctx.fillRect(sx - bw / 2 - 1, barY, bw + 2, 5);
+        ctx.fillStyle = m.rank === 'boss' ? '#f59e0b' : m.rank === 'unique' ? '#eab308' : '#dc2626';
+        ctx.fillRect(sx - bw / 2, barY + 1, bw * Math.max(0, m.hp / m.maxHp), 3);
+      }
 
       ctx.restore();
       return;
@@ -616,6 +862,120 @@ export function drawMinion25D(
   const petCycle = sampleD2FramePhase(min.animTime, petSpec.fps, petSpec.frames);
   const bob = Math.sin(petCycle.smoothProgress * Math.PI * 2) * (isChasing ? 2.2 : 1.4);
   const flip = min.dir === 1 || min.dir === 2 || min.dir === 3 ? -1 : 1;
+
+  // Summoned Boss Pet (Thú Triệu Hồi) via Khống Chế skill
+  if (min.kind === 'boss_pet') {
+    const isDiablo = min.archetype === 'boss_diablo';
+    const isHound = min.archetype === 'boss_hellhound';
+
+    // Friendly golden-orange dominion aura ring
+    ctx.fillStyle = isAttacking ? 'rgba(250, 204, 21, 0.22)' : 'rgba(249, 115, 22, 0.16)';
+    ctx.beginPath();
+    ctx.ellipse(sx, sy + 2, isDiablo ? 30 : 25, isDiablo ? 14 : 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = isAttacking ? '#fde047' : '#fb923c';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.beginPath();
+    ctx.ellipse(sx, sy + 2, 22, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    let barY = sy - 108;
+    const sheet = isDiablo
+      ? getProcessedSpriteSheet(LORDOFTERROR_SHEET.url)
+      : isHound
+        ? getProcessedSpriteSheet(HELLHOUND_SHEET.url)
+        : null;
+
+    if (sheet && isDiablo) {
+      const clip = isAttacking
+        ? LORDOFTERROR_SHEET.attack
+        : isChasing || min.moving
+          ? LORDOFTERROR_SHEET.walk
+          : LORDOFTERROR_SHEET.idle;
+      const frameCol = isAttacking
+        ? Math.min(clip.frames - 1, Math.floor((1 - Math.max(0, min.attackAnim) / D2_MINION_ATK_SECONDS) * clip.frames))
+        : Math.floor(min.animTime * clip.fps) % clip.frames;
+      const targetH = 136;
+      const sc = targetH / LORDOFTERROR_SHEET.cellH;
+      ctx.save();
+      ctx.translate(sx, sy + 4);
+      ctx.scale(flip, 1);
+      ctx.drawImage(
+        isHit ? sheet.hitCanvas : sheet.canvas,
+        frameCol * LORDOFTERROR_SHEET.cellW,
+        clip.row * LORDOFTERROR_SHEET.cellH,
+        LORDOFTERROR_SHEET.cellW,
+        LORDOFTERROR_SHEET.cellH,
+        -LORDOFTERROR_SHEET.anchorX * sc,
+        -LORDOFTERROR_SHEET.anchorY * sc,
+        LORDOFTERROR_SHEET.cellW * sc,
+        targetH
+      );
+      ctx.restore();
+      barY = sy - 128;
+    } else if (sheet && isHound) {
+      const clip = isAttacking
+        ? HELLHOUND_SHEET.attack
+        : isChasing || min.moving
+          ? HELLHOUND_SHEET.walk
+          : HELLHOUND_SHEET.idle;
+      const frameCol = isAttacking
+        ? Math.min(clip.frames - 1, Math.floor((1 - Math.max(0, min.attackAnim) / D2_MINION_ATK_SECONDS) * clip.frames))
+        : Math.floor(min.animTime * clip.fps) % clip.frames;
+      const targetH = 114;
+      const sc = targetH / HELLHOUND_SHEET.cellH;
+      ctx.save();
+      ctx.translate(sx, sy + 4);
+      ctx.scale(flip, 1);
+      ctx.drawImage(
+        isHit ? sheet.hitCanvas : sheet.canvas,
+        frameCol * HELLHOUND_SHEET.cellW,
+        clip.row * HELLHOUND_SHEET.cellH,
+        HELLHOUND_SHEET.cellW,
+        HELLHOUND_SHEET.cellH,
+        -HELLHOUND_SHEET.anchorX * sc,
+        -HELLHOUND_SHEET.anchorY * sc,
+        HELLHOUND_SHEET.cellW * sc,
+        targetH
+      );
+      ctx.restore();
+      barY = sy - 102;
+    } else {
+      // Fallback for Andariel / other boss pets
+      ctx.fillStyle = isHit ? '#fca5a5' : '#16a34a';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy - 34 - bob, 16, 28, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(sx, sy - 64 - bob, 9, 0, Math.PI * 2);
+      ctx.fill();
+      barY = sy - 86 - bob;
+    }
+
+    // Overhead HP Bar + Name + Level badge for Summoned Boss Pet
+    const bw = 66;
+    const bh = 6;
+    const ratio = min.maxHp > 0 ? Math.max(0, Math.min(1, min.hp / min.maxHp)) : 0;
+    ctx.fillStyle = 'rgba(0,0,0,0.92)';
+    ctx.fillRect(sx - bw / 2 - 1, barY - 1, bw + 2, bh + 2);
+    ctx.fillStyle = ratio > 0.5 ? '#22c55e' : ratio > 0.25 ? '#facc15' : '#ef4444';
+    ctx.fillRect(sx - bw / 2, barY, bw * ratio, bh);
+
+    const petLabel = `${min.name} · Cấp ${min.level ?? 1}`;
+    ctx.font = '700 10px "Inter", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(0,0,0,0.9)';
+    ctx.fillText(petLabel, sx + 1, barY - 4);
+    ctx.fillStyle = '#fde68a';
+    ctx.fillText(petLabel, sx, barY - 5);
+
+    ctx.restore();
+    return;
+  }
 
   // Xương Triệu Hồi friendly spectral bone aura ring & orbiting bone sparks
   ctx.fillStyle = isAttacking ? 'rgba(250, 204, 21, 0.14)' : 'rgba(203, 213, 225, 0.14)';

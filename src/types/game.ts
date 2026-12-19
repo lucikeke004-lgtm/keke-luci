@@ -145,7 +145,7 @@ export interface DerivedStats {
 
 export interface SkillDefinition {
   id: string;
-  heroClass: HeroClass;
+  heroClass: HeroClass | 'all';
   name: string;
   branch: string;
   description: string;
@@ -279,12 +279,18 @@ export interface MonsterEntity {
   dead: boolean;
   corpseTimer: number;
   corpseExploded?: boolean;
+  respawnTimer?: number;
 }
 
 export interface MinionEntity {
   id: string;
-  kind: 'skeleton' | 'golem';
+  kind: 'skeleton' | 'golem' | 'boss_pet';
+  archetype?: MonsterArchetype;
   name: string;
+  level?: number;
+  xp?: number;
+  xpToNext?: number;
+  element?: ElementType;
   x: number;
   y: number;
   dir: Direction8;

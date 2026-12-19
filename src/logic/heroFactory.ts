@@ -123,6 +123,7 @@ export function createTownSimWorld(hero: HeroState): SimWorld {
     mouseScreenX: 0,
     mouseScreenY: 0,
     auraTick: 0,
+    regenTick: 0,
   };
 }
 
@@ -161,6 +162,10 @@ export function loadSavedHero(): HeroState | null {
     }
     if (!parsed.hero.actionState) parsed.hero.actionState = 'idle';
     if (typeof parsed.hero.buffAnimTimer !== 'number') parsed.hero.buffAnimTimer = 0;
+    if (!parsed.hero.skillRanks) parsed.hero.skillRanks = {};
+    if ((parsed.hero.skillRanks['skill_domination'] ?? 0) < 1) {
+      parsed.hero.skillRanks['skill_domination'] = 1;
+    }
     migratePartnerInventoriesToSharedBag(parsed.hero);
     return parsed.hero;
   } catch {

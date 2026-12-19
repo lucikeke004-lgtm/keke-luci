@@ -571,9 +571,9 @@ export function tickPartners(
     const heroDy = hero.y - pt.y;
     const distHero = Math.hypot(heroDx, heroDy);
 
-    // Catch-up teleport if too far from hero (normal radius)
-    if (distHero > 16.5) {
-      const spot = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.75, 1.65);
+    // Catch-up teleport if too far from hero (tight radius)
+    if (distHero > 7.5) {
+      const spot = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.6, 1.45);
       pt.x = spot.x;
       pt.y = spot.y;
       pt.path = [];
@@ -584,7 +584,7 @@ export function tickPartners(
       continue;
     }
 
-    // Target acquisition: actively search monsters around hero (normal radius)
+    // Target acquisition: actively search monsters around hero (tight radius)
     let nearest: MonsterEntity | null = null;
     let bestScore = Infinity;
     let bestDist = 0;
@@ -593,10 +593,10 @@ export function tickPartners(
         if (m.dead) continue;
         const d = Math.hypot(m.x - pt.x, m.y - pt.y);
         const mHeroDist = Math.hypot(m.x - hero.x, m.y - hero.y);
-        if (mHeroDist > 13.5 && d > 11.5) continue;
+        if (mHeroDist > 5.8 || d > 5.2) continue;
 
         const los = hasClearLineOfSight(world.floor, pt.x, pt.y, m.x, m.y, 0.16);
-        if (!los && d > 10.5) continue;
+        if (!los && d > 4.2) continue;
         const score = d + mHeroDist * 0.35 + (los ? 0 : 2.2);
         if (score < bestScore) {
           bestScore = score;
@@ -666,11 +666,11 @@ export function tickPartners(
       const count = Math.max(1, partners.length);
       const orbitDir = i % 2 === 0 ? -1 : 1;
       const orbitAngle = pt.animTime * 0.78 * orbitDir + (i * Math.PI * 2) / count + 1.05;
-      const orbitR = 1.85 + 0.45 * Math.sin(pt.animTime * 0.65 + i * 2.1);
+      const orbitR = 1.35 + 0.28 * Math.sin(pt.animTime * 0.65 + i * 2.1);
       let px = hero.x + Math.cos(orbitAngle) * orbitR;
       let py = hero.y + Math.sin(orbitAngle) * orbitR;
       if (!isTileWalkable(world.floor, px, py)) {
-        const safe = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.75, 2.1);
+        const safe = findWalkableSpotNear(world.floor, hero.x, hero.y, 0.65, 1.7);
         px = safe.x;
         py = safe.y;
       }

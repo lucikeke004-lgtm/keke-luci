@@ -14,8 +14,9 @@ import {
   X,
 } from 'lucide-react';
 import { getSkinById } from '../data/characterSkins';
+import { ELEMENT_MAP } from '../data/elements';
 import { getRarityColor, getRarityLabel, MAX_INVENTORY_SIZE } from '../data/items';
-import { PARTNER_REVIVE_COST, computePartnerStats } from '../logic/partnerLogic';
+import { PARTNER_REVIVE_COST, computePartnerStats, getPartnerOffer } from '../logic/partnerLogic';
 import { EquipSlot, GameItem, HeroState } from '../types/game';
 import { EmptySlotSilhouette, GameItemIcon, PaperdollSilhouetteBackdrop } from './ItemArtwork';
 
@@ -127,7 +128,10 @@ export const PartnerPanel: React.FC<PartnerPanelProps> = ({
   }
 
   const skin = getSkinById(partner.skinId, partner.heroClass);
+  const offer = getPartnerOffer(partner.heroClass);
   const stats = computePartnerStats(partner);
+  const elemMeta = ELEMENT_MAP[stats.element];
+  const atkPerSec = (1 / Math.max(0.1, stats.attackCooldown)).toFixed(2);
   const hpPct = Math.max(0, Math.min(100, (partner.hp / Math.max(1, stats.maxHp)) * 100));
   const xpPct = Math.max(0, Math.min(100, (partner.xp / Math.max(1, partner.xpToNext)) * 100));
 
@@ -227,7 +231,7 @@ export const PartnerPanel: React.FC<PartnerPanelProps> = ({
       {/* Unified Diablo-style Partner Stats + Equipment Paperdoll + Shared 200-Slot Bag */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-[460px] sm:max-w-[590px] md:max-w-[690px] max-h-[94%] overflow-hidden rounded-[6px] border-2 border-[#7c653e] bg-[#0f1c32] p-1.5 sm:p-2.5 shadow-[0_24px_70px_rgba(0,0,0,0.95)] flex flex-col gap-1.5 sm:gap-2"
+        className="relative w-full max-w-[540px] sm:max-w-[740px] md:max-w-[890px] max-h-[94%] overflow-hidden rounded-[6px] border-2 border-[#7c653e] bg-[#0f1c32] p-1.5 sm:p-2.5 shadow-[0_24px_70px_rgba(0,0,0,0.95)] flex flex-col gap-1.5 sm:gap-2"
       >
         {/* Top Bar: Partner Tabs & Stats Summary */}
         <div className="flex items-center justify-between gap-2 rounded-[4px] border border-[#3a4b6b] bg-[#0c1629] px-2 py-1.5 shrink-0">
@@ -325,8 +329,134 @@ export const PartnerPanel: React.FC<PartnerPanelProps> = ({
           </button>
         </div>
 
-        {/* Main 2-Pane Split: Paperdoll Equipment | Shared 200-Slot Inventory Grid */}
-        <div className="grid grid-cols-[auto_1fr] gap-1.5 sm:gap-2.5 items-stretch min-h-0">
+        {/* Main 3-Pane Split on sm+ (Stats | Paperdoll | Shared Bag), compact Stats strip above 2-Pane on narrow mobile */}
+        <div className="sm:hidden rounded-[4px] border border-[#3a4b6b] bg-[#0c1629] px-2 py-1.5 grid grid-cols-4 gap-x-2 gap-y-1 text-[9px] font-mono-num shrink-0">
+          <div className="flex flex-col">
+            <span className="text-[#8ea0bf]">Hệ</span>
+            <span className="font-bold" style={{ color: elemMeta?.color ?? '#fde68a' }}>
+              {elemMeta?.shortName ?? stats.element}
+            </span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[#8ea0bf]">ST</span>
+            <span className="text-[#fde68a] font-bold">{stats.minDmg}-{stats.maxDmg}</span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[#8ea0bf]">Thủ</span>
+            <span className="text-[#cbd5e1] font-bold">{stats.defense}</span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[#8ea0bf]">Chí mạng</span>
+            <span className="text-[#facc15] font-bold">{stats.critChance}%</span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[#8ea0bf]">Tốc đánh</span>
+            <span className="text-[#7dd3fc] font-bold">{atkPerSec}/s</span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[#8ea0bf]">Tầm đánh</span>
+            <span className="text-[#e2e8f0] font-bold">{stats.attackRange.toFixed(1)} ô</span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[#8ea0bf]">Tốc chạy</span>
+            <span className="text-[#e2e8f0] font-bold">{stats.moveSpeed.toFixed(1)}</span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[#8ea0bf]">Kháng</span>
+            <span className="text-[#86efac] font-bold">{stats.allRes}%</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-[auto_1fr] sm:grid-cols-[190px_auto_1fr] md:grid-cols-[216px_auto_1fr] gap-1.5 sm:gap-2.5 items-stretch min-h-0">
+          {/* STATS PANE: Dedicated Full Partner Stats Panel */}
+          <div className="hidden sm:flex flex-col justify-between rounded-[4px] border border-[#3a4b6b] bg-[#0c1629] p-2.5 text-[11px] min-w-0">
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between border-b border-[#2c3c59] pb-1">
+                <span className="font-diablo text-[11px] font-bold uppercase tracking-wider text-[#f4da9c]">
+                  Bảng Chỉ Số
+                </span>
+                <span
+                  className="text-[10px] font-bold"
+                  style={{ color: elemMeta?.color ?? '#fde68a' }}
+                >
+                  {elemMeta?.name ?? stats.element}
+                </span>
+              </div>
+
+              <div className="text-[10px] text-[#9fb2d1] leading-snug">
+                <div className="font-semibold text-[#e0f2fe]">{offer.role}</div>
+                <div className="mt-0.5 text-[9.5px] text-[#8ea0bf]">{offer.attackDesc}</div>
+              </div>
+
+              {/* HP & XP Bars */}
+              <div className="flex flex-col gap-1 font-mono-num text-[10px] rounded-[3px] border border-[#24344f] bg-[#091224] px-2 py-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[#7dd3fc]">Máu</span>
+                  <span className="text-[#e0f2fe] font-bold">
+                    {Math.round(partner.hp)} / {stats.maxHp}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full rounded-sm bg-[#050b16] border border-[#2c3c59] overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-[#0284c7] to-[#38bdf8]"
+                    style={{ width: `${hpPct}%` }}
+                  />
+                </div>
+                <div className="mt-0.5 flex items-center justify-between">
+                  <span className="text-[#facc15]">Kinh nghiệm</span>
+                  <span className="text-[#fde68a] font-bold">
+                    {partner.xp}/{partner.xpToNext}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full rounded-sm bg-[#050b16] border border-[#2c3c59] overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-[#b45309] to-[#facc15]"
+                    style={{ width: `${xpPct}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Detailed Combat Stats Table */}
+              <div className="flex flex-col gap-1 font-mono-num text-[10px] rounded-[3px] border border-[#24344f] bg-[#091224] px-2 py-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[#8ea0bf]">Sát thương</span>
+                  <span className="font-bold text-[#fde68a]">
+                    {stats.minDmg} – {stats.maxDmg}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#8ea0bf]">Phòng thủ</span>
+                  <span className="font-bold text-[#cbd5e1]">{stats.defense}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#8ea0bf]">Chí mạng</span>
+                  <span className="font-bold text-[#facc15]">{stats.critChance}%</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#8ea0bf]">Tốc độ đánh</span>
+                  <span className="font-bold text-[#7dd3fc]">{atkPerSec} đòn/s</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#8ea0bf]">Tầm đánh</span>
+                  <span className="font-bold text-[#e2e8f0]">{stats.attackRange.toFixed(1)} ô</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#8ea0bf]">Tốc chạy</span>
+                  <span className="font-bold text-[#e2e8f0]">{stats.moveSpeed.toFixed(1)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#8ea0bf]">Kháng tất cả</span>
+                  <span className="font-bold text-[#86efac]">{stats.allRes}%</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-1.5 flex items-center justify-between text-[9.5px] font-mono-num text-[#8ea0bf] border-t border-[#24344f] pt-1">
+              <span>Cấp độ</span>
+              <span className="font-bold text-[#f4da9c]">Cấp {partner.level}</span>
+            </div>
+          </div>
+
           {/* LEFT PANE: Equipment Paperdoll matching InventoryPanel */}
           <div className="relative overflow-hidden rounded-[4px] border border-[#3a4b6b] bg-[#0c1629] px-2 sm:px-3.5 py-2 sm:py-3 flex flex-col justify-center">
             <PaperdollSilhouetteBackdrop />
@@ -522,7 +652,7 @@ export const PartnerPanel: React.FC<PartnerPanelProps> = ({
       {inspected && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="mt-1.5 w-full max-w-[460px] sm:max-w-[590px] md:max-w-[690px] rounded border border-[#6e5a37] bg-[#0c1424]/95 px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px] shadow-xl shrink-0"
+          className="mt-1.5 w-full max-w-[540px] sm:max-w-[740px] md:max-w-[890px] rounded border border-[#6e5a37] bg-[#0c1424]/95 px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px] shadow-xl shrink-0"
         >
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 truncate">

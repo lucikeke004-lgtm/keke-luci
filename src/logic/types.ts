@@ -48,6 +48,7 @@ export interface SimWorld {
   mouseScreenX: number;
   mouseScreenY: number;
   auraTick: number;
+  regenTick?: number;
 }
 
 export interface LogicCallbacks {
